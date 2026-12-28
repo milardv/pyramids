@@ -15,7 +15,7 @@ const worn = () => textured('limestone', { scale: .3, sat: .45, tint: [.92, .84,
 let WHITE: THREE.Material, WORN: THREE.Material
 
 /** Boîte aux UV en mètres. */
-function box(w: number, h: number, d: number, taper = 0) {
+export function box(w: number, h: number, d: number, taper = 0) {
   const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; if (taper) for (let i = 0; i < p.count; i++) if (p.getY(i) > h / 2) { p.setX(i, p.getX(i) * (1 - taper * h / w * 2)); p.setZ(i, p.getZ(i) * (1 - taper * h / d * 2)) }
   for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)) > .5 ? [p.getZ(i), p.getY(i)] : Math.abs(n.getY(i)) > .5 ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)]; u.setXY(i, a[0], a[1]) } g.computeVertexNormals(); g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(p.count * 4).fill(1), 4)); return g
 }

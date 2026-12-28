@@ -4,6 +4,7 @@ import { SITES, type SiteId } from '../world/sites'
 import { PEINTURE } from '../world/sphinx'
 import { banc, empiler, etoiles, peindre, tailler } from './jeux'
 import { pente, rampe } from './planches'
+import { ECRITEAUX } from './ecriteaux'
 import { lerp, smooth } from '../world/noise'
 
 interface Step { id: string; name: string; enter?(g: Game): void; run(g: Game): Promise<void> }
@@ -38,8 +39,8 @@ const PISTES: [string, SiteId, number, string, string, V3][] = [
   ['sphinx', 'gizeh', 2026, 'Va voir le Sphinx de près', 'Il garde encore un peu de peinture', [380, -38, 432]], ['belzoni', 'gizeh', 2026, 'Entre dans la pyramide de Khéphren', 'Par l’escalier de pierre, face nord', [-321.6, 11, 242]], ['reine', 'gizeh', 2026, 'Trouve la chambre de la reine', 'Khéops : couloir plat, au bas de la Grande Galerie', [0, 7.9, -110]],
   ['fond', 'gizeh', 2026, 'Descends sous la pyramide de Khéops', 'Au bout du couloir descendant', [0, 7.9, -110]], ['port', 'gizeh', -2570, 'Va voir le port', 'Les blocs arrivent par bateau', [540, -38, 240]], ['rouge', 'dahchour', 2026, 'Entre dans la pyramide rouge', 'L’escalier est sur la face nord', [-156, 30, -1113]], ['char', 'gizeh', 2026, 'Appelle le char', 'Touche H', [118, 2, -240]]]
 async function pistes(g: Game) {
-  let vu = ''; for (;;) { await g.wait(.5); if (g.busy || g.cine) continue; const p = PISTES.find(q => !g.save.notes.includes(q[0])), s = g.world.site.id, y = g.world.stop.year; const k = p ? p[0] + s + y : 'fin'; if (k === vu) continue; vu = k
-    if (!p) { g.goal('Tu as percé tous les mystères connus', 'Tout est ouvert : le temps, la carte, les galeries'); continue } const [id, si, an, t, sub, c] = p; if (id === 'char') g.goal(t, sub); else if (s !== si) g.goal(t, `Touche M, puis ${SITES[si].name}`); else if (y !== an && !(id === 'sphinx' && y === -2500) && !(an < 0 && y < 0 && y > -2600 && y !== -2560 && y !== -2500)) g.goal(t, `Touche T, et va ${an < 0 ? 'en −2570' : 'à aujourd’hui'}`); else g.goal(t, sub, c, '') }
+  let vu = ''; for (;;) { await g.wait(.5); if (g.busy || g.cine) continue; const p = PISTES.find(q => !g.save.notes.includes(q[0])), s = g.world.site.id, y = g.world.stop.year; const reste = ECRITEAUX.length - (g.save.lus?.length ?? 0), k = p ? p[0] + s + y : 'fin' + reste; if (k === vu) continue; vu = k
+    if (!p && reste) { g.goal(`Il te reste ${reste} écriteau${reste > 1 ? 'x' : ''} à lire`, 'Cherche l’œil doré. Le carnet dit où'); continue } if (!p) { g.goal('Tu as percé tous les mystères connus', 'Tout est ouvert : le temps, la carte, les galeries'); continue } const [id, si, an, t, sub, c] = p; if (id === 'char') g.goal(t, sub); else if (s !== si) g.goal(t, `Touche M, puis ${SITES[si].name}`); else if (y !== an && !(id === 'sphinx' && y === -2500) && !(an < 0 && y < 0 && y > -2600 && y !== -2560 && y !== -2500)) g.goal(t, `Touche T, et va ${an < 0 ? 'en −2570' : 'à aujourd’hui'}`); else g.goal(t, sub, c, '') }
 }
 
 export const STEPS: Step[] = [

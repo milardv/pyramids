@@ -19,7 +19,7 @@ Puis ouvrir http://localhost:5196. `npm run build` prépare la version publiable
 | Regarder | Souris |
 | Sauter, se baisser | Espace, C |
 | Changer de vue (épaule, recul, yeux) | V, molette pour s’éloigner |
-| Agir | E |
+| Agir, lire un écriteau | E |
 | Appeler le char, y monter, en descendre | H (Maj pour le galop) |
 | Cadran du temps, carte, carnet | T, M, J (dévoilés au fil de l’histoire) |
 | Passer une réplique | Entrée |
@@ -47,6 +47,20 @@ Chaque question se résout avec les mains. Un sceau s’ajoute au carnet, avec c
 | Qui a eu l’idée ? | Empiler les étages de Djéser |
 | Jusqu’où peut-on pencher ? | Choisir la pente avant que le sol ne cède |
 | De quelle couleur était le Sphinx ? | Le repeindre, pot par pot |
+
+## Les écriteaux
+
+31 écriteaux sont accrochés aux murs ou plantés devant les monuments, sous un œil doré. On les lit avec E : un dessin animé en trois temps, une phrase chacun, puis une anecdote. Suite avec E ou D, retour avec Q, fermeture avec Échap. Ceux qu’on a lus restent dans le carnet, et la carte montre où sont les autres. Certains n’existent qu’à une époque.
+
+| Lieu | Écriteaux |
+| --- | --- |
+| Gizeh, dehors | 8 aujourd’hui, 4 au temps des rois |
+| Dans Khéops | 9 |
+| Dans Khéphren | 2 |
+| Saqqarah | 4 |
+| Dahchour | 4, dont 2 dans la pyramide rouge |
+
+Pour en ajouter un : ses textes et sa place dans `src/story/ecriteaux.ts`, son dessin dans `src/story/visuels.ts`.
 
 ## Entrer dans les pyramides
 

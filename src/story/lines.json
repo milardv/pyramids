@@ -80,5 +80,6 @@
  "n_char": ["khep", "Un char et deux chevaux ! Petite tricherie : l’Égypte ne les connaîtra que mille ans après Khéops. Mais rien n’ira plus vite. Accroche-toi !"],
  "n_belzoni": ["khep", "La chambre de Khéphren. Et ce graffiti géant ? Belzoni, un ancien hercule de foire, tout fier d’être entré le premier, en 1818. Raté : des pilleurs étaient passés des siècles avant lui."],
  "n_rouge": ["khep", "La pyramide rouge. Lève la tête : onze rangs de pierre qui se rapprochent, sans une goutte de mortier pour les tenir. C’est ici qu’on a répété la Grande Galerie."],
- "n_port": ["khep", "Eh oui, un port, au pied des pyramides ! Le Nil passait tout près. Sans lui, pas de pierre, pas de pain, pas de pyramide."]
+ "n_port": ["khep", "Eh oui, un port, au pied des pyramides ! Le Nil passait tout près. Sans lui, pas de pierre, pas de pain, pas de pyramide."],
+  "n_ecriteau": ["khep", "Oh, un écriteau ! C’est moi qui les ai accrochés. Approche-toi et lis : mes dessins bougent !"]
 }
