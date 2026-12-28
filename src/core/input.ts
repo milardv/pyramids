@@ -1,10 +1,13 @@
-/** Clavier (positions physiques, donc ZQSD et WASD), souris, manette, tactile. */
+const MARCHE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
+/** Déplacements selon la position (ZQSD ou WASD), commandes selon la lettre gravée : le M d'un clavier français n'est pas à la place du M américain. */
+const touche = (e: KeyboardEvent) => !MARCHE.has(e.code) && /^[tmjvce]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code
+/** Clavier, souris, manette, tactile. */
 export class Input {
   keys = new Set<string>(); dx = 0; dy = 0; private pressed = new Set<string>(); locked = false; enabled = true; wheel = 0; touch = { x: 0, y: 0, on: false }; isTouch = matchMedia('(pointer: coarse)').matches
   onKey: (c: string) => void = () => {}; onUnlock: () => void = () => {}; private wanted = false
   constructor(readonly el: HTMLElement) {
-    addEventListener('keydown', e => { if (e.repeat) { if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); return } this.keys.add(e.code); this.pressed.add(e.code); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); this.onKey(e.code) })
-    addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear())
+    addEventListener('keydown', e => { const c = touche(e); if (e.repeat) { if (['Space', 'Tab'].includes(c)) e.preventDefault(); return } this.keys.add(c); this.pressed.add(c); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(c)) e.preventDefault(); this.onKey(c) })
+    addEventListener('keyup', e => this.keys.delete(touche(e))); addEventListener('blur', () => this.keys.clear())
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (!this.locked && this.wanted) { this.wanted = false; this.onUnlock() } })
     addEventListener('mousemove', e => { if (this.locked || this.drag) { this.dx += clampMove(e.movementX); this.dy += clampMove(e.movementY) } })
     el.addEventListener('mousedown', () => { if (this.enabled && !this.locked) { this.lock(); this.drag = true } else if (this.locked) this.pressed.add('Click') }); addEventListener('mouseup', () => { this.drag = false })
