@@ -251,6 +251,10 @@ def clips(rg):
         f, toe = gait(t, .72, .07, .66, sx); f = [q + np.array([0, .30, 0]) for q in f]; b = .5 + .5 * C(2 * T * t)
         return rg.solve((0, .02, -.13 - .02 * b), tilt=.46, spine=(.14, .12, .10), yaw=.06 * C(T * t), neck=-.28, head=-.28, feet=f, toe=toe, arms=[(chest(.10, -.62, -.36 + .02 * b), (.9, .3, -.8)), (chest(-.13, -.42, -.34 + .02 * b), (-.9, .5, -.7))], hands=[(-.5, -.6, .4), (.5, -.6, .4)], shoulder=(.08, .08))
     add("haul", haul, .72, 1.5)
+    def ride(t, tr):                                                               # debout dans le char, genoux souples, rênes en mains
+        w = S(T * t); b = C(2 * T * t)
+        return rg.solve((.008 * w, .01, -.065 - .012 * b), tilt=.10, spine=(.05, .04, .03), yaw=.02 * w, neck=-.05, head=-.06, feet=[np.array([sx * 1.35, -.16, an]), np.array([-sx * 1.35, .10, an])], knees=(.12, .12), arms=[(chest(.115, -.40, -.30 + .012 * b), (.8, .6, -.7)), (chest(-.115, -.40, -.30 + .012 * b), (-.8, .6, -.7))], hands=[(-.25, -.95, .10), (.25, -.95, .10)])
+    add("ride", ride, 0, 1.1)
     return out
 
 

@@ -16,7 +16,7 @@ export class Sound {
     const n = c.sampleRate * 3.2, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.5 - .42 * t); d[i] = lp * Math.pow(1 - t, 3.2) } }
     this.hall = c.createConvolver(); this.hall.buffer = ir; this.hall.connect(this.master); this.hallIn = G(.0, this.hall); this.voiceBus.connect(this.hallIn); this.sfx.connect(this.hallIn)
     this.an = c.createAnalyser(); this.an.fftSize = 128; this.voiceBus.connect(this.an); this.music = new Music(c, this.musicBus, this.hall); this.volumes()
-    for (const s of ['sable', 'dalle', 'or', 'boum', 'papier', 'temps', 'halage', 'pierre']) this.load('s/' + s); for (const s of ['vent', 'torche', 'chantier', 'aile']) this.loop(s, 0)
+    for (const s of ['sable', 'dalle', 'or', 'boum', 'papier', 'temps', 'halage', 'pierre', 'henni']) this.load('s/' + s); for (const s of ['vent', 'torche', 'chantier', 'aile', 'galop']) this.loop(s, 0)
   }
   volumes() { if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.vol.tout, t, .05); this.voiceBus.gain.setTargetAtTime(this.vol.voix, t, .05); this.musicBus.gain.setTargetAtTime(this.vol.musique, t, .05) }
   load(k: string) {

@@ -1,6 +1,6 @@
 const MARCHE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
 /** Déplacements selon la position (ZQSD ou WASD), commandes selon la lettre gravée : le M d'un clavier français n'est pas à la place du M américain. */
-const touche = (e: KeyboardEvent) => !MARCHE.has(e.code) && /^[tmjvce]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code
+const touche = (e: KeyboardEvent) => !MARCHE.has(e.code) && /^[tmjvceh]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code
 /** Clavier, souris, manette, tactile. */
 export class Input {
   keys = new Set<string>(); dx = 0; dy = 0; private pressed = new Set<string>(); locked = false; enabled = true; wheel = 0; touch = { x: 0, y: 0, on: false }; isTouch = matchMedia('(pointer: coarse)').matches
@@ -25,10 +25,12 @@ export class Input {
   axis(): [number, number, boolean] {
     const k = (...c: string[]) => c.some(x => this.keys.has(x)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), run = !!k('ShiftLeft', 'ShiftRight')
     if (this.touch.on) { x = this.touch.x; y = -this.touch.y; run = Math.hypot(x, y) > .95 }
-    const g = navigator.getGamepads?.()[0]; if (g) { const z = (v: number) => Math.abs(v) < .16 ? 0 : v; x += z(g.axes[0]); y -= z(g.axes[1]); this.dx += z(g.axes[2]) * 16; this.dy += z(g.axes[3]) * 12; if (g.buttons[10]?.pressed || g.buttons[5]?.pressed) run = true; const map: Record<number, string> = { 0: 'Space', 2: 'KeyE', 3: 'KeyT', 8: 'KeyM', 1: 'KeyC', 11: 'KeyV', 4: 'Enter', 12: 'KeyJ' }; for (const b in map) { const on = g.buttons[+b]?.pressed; if (on && !this.pad.has(+b)) { this.pad.add(+b); this.tap(map[b]) } else if (!on) this.pad.delete(+b) } }
+    const g = navigator.getGamepads?.()[0]; if (g) { const z = (v: number) => Math.abs(v) < .16 ? 0 : v; x += z(g.axes[0]); y -= z(g.axes[1]); this.dx += z(g.axes[2]) * 16; this.dy += z(g.axes[3]) * 12; if (g.buttons[10]?.pressed || g.buttons[5]?.pressed) run = true; const map: Record<number, string> = { 0: 'Space', 2: 'KeyE', 3: 'KeyT', 8: 'KeyM', 1: 'KeyC', 11: 'KeyV', 4: 'Enter', 12: 'KeyJ', 13: 'KeyH' }; for (const b in map) { const on = g.buttons[+b]?.pressed; if (on && !this.pad.has(+b)) { this.pad.add(+b); this.tap(map[b]) } else if (!on) this.pad.delete(+b) } }
     const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l, run] : [x, y, run]
   }
   private pad = new Set<number>()
-  flush() { this.dx = this.dy = this.wheel = 0; this.pressed.clear() }
+  /** Mouvement de l'image qui vient de s'écouler, pour ce qui s'exécute après elle. */
+  vu = { dx: 0, dy: 0, wheel: 0 }
+  flush() { this.vu = { dx: this.dx, dy: this.dy, wheel: this.wheel }; this.dx = this.dy = this.wheel = 0; this.pressed.clear() }
 }
 const clampMove = (v: number) => Math.abs(v) > 280 ? 0 : v

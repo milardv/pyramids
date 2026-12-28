@@ -15,6 +15,8 @@ const S = {
   dalle: [2.5, 'Four separate slow leather boot footsteps on stone floor in a stone corridor, clean', 0],
   boum: [3, 'Single deep cinematic low drum impact with long stone chamber reverb tail', 0],
   papier: [1.2, 'Old parchment paper unfolding quickly', 0],
+  galop: [6, 'Two horses galloping fast on dry sand, close, pulling a light wooden chariot, wooden wheels rattling and leather harness creaking, no voices, no music, seamless loop', 1],
+  henni: [2, 'Single horse neighs once, outdoors, clean, no background', 0],
   aile: [3, 'Small beetle wings buzzing gently, close, seamless loop', 1],
 }
 await mkdir('raw/sfx', { recursive: true })

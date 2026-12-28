@@ -6,7 +6,7 @@ import { flame } from './fx'
 import { byName } from './materials'
 import { clamp, lerp, smooth } from './noise'
 
-const NAMES = ['idle', 'walk', 'run', 'crouch', 'creep', 'jump', 'fall', 'land', 'haul'] as const
+const NAMES = ['idle', 'walk', 'run', 'crouch', 'creep', 'jump', 'fall', 'land', 'haul', 'ride'] as const
 type Name = typeof NAMES[number]
 interface Meta { bones: number; frames: number; names: string[]; clips: { name: string; stride: number; secs: number; start: number }[]; mats: [number, number]; mesh: Record<string, [number, number]>; grip: number[]; axis: number[]; eye: number; height: number }
 export interface Gait { x: number; y: number; z: number; face: number; speed: number; crouch: number; air: boolean; vy: number; slope: number; torch: number; pitch: number }
@@ -30,7 +30,7 @@ const FRAG = `
 /** Le visiteur vu de l'extérieur : corps habillé, os calculés à chaque image par mélange des poses. */
 export class Hero {
   group = new THREE.Group(); act: Name | null = null; actRate = 1; near = false; private bodies: (THREE.Mesh | null)[] = [null, null]; private metas: Meta[] = []; private mats: Float32Array[] = []; private kind = 0
-  private bones = new Float32Array(22 * 12); private tex = new THREE.DataTexture(this.bones, 66, 1, THREE.RGBAFormat, THREE.FloatType); private lean = { value: 0 }; private w: Record<Name, number> = { idle: 1, walk: 0, run: 0, crouch: 0, creep: 0, jump: 0, fall: 0, land: 0, haul: 0 }; private ph = 0; private rest = 0; private torchW = 0; private landT = 0; private wasAir = false; private facing = 0; private lastVy = 0
+  private bones = new Float32Array(22 * 12); private tex = new THREE.DataTexture(this.bones, 66, 1, THREE.RGBAFormat, THREE.FloatType); private lean = { value: 0 }; private w: Record<Name, number> = { idle: 1, walk: 0, run: 0, crouch: 0, creep: 0, jump: 0, fall: 0, land: 0, haul: 0, ride: 0 }; private ph = 0; private rest = 0; private torchW = 0; private landT = 0; private wasAir = false; private facing = 0; private lastVy = 0
   readonly flamePos = new THREE.Vector3(); private torch!: THREE.Group
   async load() {
     await Promise.all([0, 1].map(async k => {
@@ -49,7 +49,7 @@ export class Hero {
   update(dt: number, g: Gait) {
     const m = this.metas[this.kind], w = this.w, sp = g.speed; if (!m || !dt) { this.place(g); return }
     if (this.wasAir && !g.air && this.lastVy < -1.5) this.landT = clamp(-this.lastVy * .06, .18, .5); this.wasAir = g.air; this.lastVy = g.vy; this.landT = Math.max(0, this.landT - dt)
-    const mv = smooth(.12, 1.1, sp), run = smooth(2.2, 5.2, sp), c = g.crouch, up = 1 - c; const goal: Record<Name, number> = { idle: 0, walk: 0, run: 0, crouch: 0, creep: 0, jump: 0, fall: 0, land: 0, haul: 0 }
+    const mv = smooth(.12, 1.1, sp), run = smooth(2.2, 5.2, sp), c = g.crouch, up = 1 - c; const goal: Record<Name, number> = { idle: 0, walk: 0, run: 0, crouch: 0, creep: 0, jump: 0, fall: 0, land: 0, haul: 0, ride: 0 }
     if (this.act) goal[this.act] = 1; else if (g.air) { goal.jump = g.vy > 0 ? 1 : .15; goal.fall = g.vy > 0 ? 0 : .85; const k = 1 - c * .8; goal.jump *= k; goal.fall *= k; goal.crouch = 1 - k } else { const l = this.landT > 0 ? Math.min(1, this.landT * 6) * (1 - mv * .55) * up : 0; goal.land = l; const r = 1 - l; goal.idle = r * up * (1 - mv); goal.walk = r * up * mv * (1 - run); goal.run = r * up * mv * run; goal.crouch = r * c * (1 - mv); goal.creep = r * c * mv }
     const k = 1 - Math.exp(-dt * (g.air ? 14 : 10)); let sum = 0; for (const n of NAMES) { w[n] += (goal[n] - w[n]) * k; if (w[n] < .002) w[n] = 0; sum += w[n] } this.torchW += (g.torch - this.torchW) * (1 - Math.exp(-dt * 6))
     const stride = lerp(lerp(1.42, 2.5, run), .92, c); this.ph = (this.ph + (this.act ? dt * this.actRate / 1.5 : Math.min(2.1, sp / stride) * dt)) % 1; this.rest = (this.rest + dt / 4.2) % 1
@@ -59,6 +59,8 @@ export class Hero {
     for (const n of NAMES) { const wn = w[n] / sum; if (!wn) continue; const cyc = n === 'walk' || n === 'run' || n === 'creep' || n === 'haul', f = (cyc ? this.ph : this.rest) * F, f0 = Math.floor(f) % F, f1 = (f0 + 1) % F, fr = f - Math.floor(f); for (const tr of [0, 1]) { const tw = wn * (tr ? this.torchW : 1 - this.torchW); if (tw < .002) continue; const st = m.clips[NAMES.indexOf(n) * 2 + tr].start, a = (st + f0) * S, b = (st + f1) * S, wa = tw * (1 - fr), wb = tw * fr; for (let i = 0; i < S; i++) B[i] += src[a + i] * wa + src[b + i] * wb } }
     this.tex.needsUpdate = true; this.place(g)
   }
+  /** Paume, dans le monde : 1 à droite, −1 à gauche. */
+  palm(side: number) { const m = this.metas[this.kind], o = m.names.indexOf(side > 0 ? 'hand_r' : 'hand_l') * 12, B = this.bones, v = [m.grip[0] * side, m.grip[1], m.grip[2]]; return this.group.localToWorld(new THREE.Vector3(B[o] * v[0] + B[o + 1] * v[1] + B[o + 2] * v[2] + B[o + 3], B[o + 4] * v[0] + B[o + 5] * v[1] + B[o + 6] * v[2] + B[o + 7], B[o + 8] * v[0] + B[o + 9] * v[1] + B[o + 10] * v[2] + B[o + 11])) }
   private place(g: Gait) {
     const m = this.metas[this.kind]; this.group.position.set(g.x, g.y, g.z); this.group.rotation.y = this.facing + Math.PI; this.group.updateMatrixWorld(); this.torch.visible = this.torchW > .35
     const o = m.names.indexOf('hand_r') * 12, B = this.bones, mul = (v: number[], t: number) => new THREE.Vector3(B[o] * v[0] + B[o + 1] * v[1] + B[o + 2] * v[2] + B[o + 3] * t, B[o + 4] * v[0] + B[o + 5] * v[1] + B[o + 6] * v[2] + B[o + 7] * t, B[o + 8] * v[0] + B[o + 9] * v[1] + B[o + 10] * v[2] + B[o + 11] * t)

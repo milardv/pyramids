@@ -6,8 +6,9 @@ export interface Place { x: number; y: number; z: number; yaw?: number; s?: numb
 type Part = { geo: THREE.BufferGeometry; mat: string }
 const parts = new Map<string, Part[]>()
 
-export async function loadProps() {
-  const root = await model('props.glb')
+export const loadProps = () => loadParts('props.glb')
+export async function loadParts(file: string) {
+  const root = await model(file)
   for (const o of root.children) {
     const list: Part[] = []
     o.traverse(c => { const m = c as THREE.Mesh; if (!m.isMesh) return

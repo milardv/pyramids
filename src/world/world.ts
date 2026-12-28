@@ -28,7 +28,7 @@ export class World {
     this.stop = stop; this.terrain.set(site, stop.past); this.pyramids.forEach(p => p.set(stateOf(p.spec, stop))); applyMood(mood ?? MOODS[stop.mood], this.view); this.shadows(); this.decor.set(site, stop); this.works.set(site, stop)
   }
   shadows() {
-    let n = 0; for (const p of this.pyramids) { if (p.state.level < 1 || n >= 8) continue; const s = p.spec, h = s.shadow?.[0] ?? { half: s.halfX, H: s.H }; G.uPyrA.value[n].set(s.x, s.y, s.z, h.half - 1.4); G.uPyrB.value[n].set(h.H / h.half, p.state.level, 0, 0); n++ } G.uPyrN.value = n
+    let n = 0; for (const p of this.pyramids) { if (p.state.level < 1 || n >= 8) continue; const s = p.spec, bas = s.shadow && p.state.level < 11, h = bas ? { half: s.halfZ, H: s.halfZ * 3.4 } : s.shadow?.[0] ?? { half: s.halfX, H: s.H }; G.uPyrA.value[n].set(s.x, s.y, s.z, h.half - 1.4); G.uPyrB.value[n].set(h.H / h.half, p.state.level, 0, 0); n++ } G.uPyrN.value = n
   }
   /** Voyage dans le temps : le chantier défile sous les yeux du visiteur. */
   async travel(to: Stop, secs: number, tick: (t: number) => void, step: () => Promise<number>) {

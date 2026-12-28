@@ -36,7 +36,7 @@ function gizeh(x: number, z: number, past: boolean) {
   const flat = (cx: number, cz: number, r: number, y: number, e = 45) => { const d = Math.max(Math.abs(x - cx), Math.abs(z - cz)); h = lerp(y, h, smooth(r, r + e, d)) }
   h += (fbm(x * .03, z * .03, 3) - .5) * 1.7 * (1 - east) * (1 - north); flat(0, 0, 128, 0, 40); flat(-334, 353.5, 122, 10, 45); flat(-574, 739, 66, 13, 40); flat(203, 34, 60, 0, 20)
   // enclos du Sphinx, creusé dans le rocher
-  const sx = Math.abs(x - 330), sz = Math.abs(z - 432), enc = 1 - smooth(0, 3.5, Math.max(sx - 47, sz - 24)); h = lerp(Math.max(h, x < 372 ? -30 + (-25 - -30) * 0 : -60), -40, 0) * (1 - enc) + -40 * enc
+  const sx = Math.abs(x - 330), sz = Math.abs(z - 432), enc = 1 - smooth(2.4, 6, Math.max(sx - 47, sz - 24)); h = lerp(Math.max(h, x < 372 ? -30 + (-25 - -30) * 0 : -60), -40, 0) * (1 - enc) + -40 * enc
   if (past) {
     const q = (1 - smooth(70, 96, Math.abs(x - 95))) * (1 - smooth(62, 84, Math.abs(z - 330))); h -= q * 9          // carrière
     const b = (1 - smooth(110, 118, Math.abs(x - 640))) * (1 - smooth(120, 128, Math.abs(z - 250))); const c = (1 - smooth(20, 30, Math.abs(z - 250))) * smooth(700, 720, x); const nil = smooth(1050, 1090, x) * (1 - smooth(1700, 1760, x))

@@ -20,6 +20,7 @@ Puis ouvrir http://localhost:5196. `npm run build` prépare la version publiable
 | Sauter, se baisser | Espace, C |
 | Changer de vue (épaule, recul, yeux) | V, molette pour s’éloigner |
 | Agir | E |
+| Appeler le char, y monter, en descendre | H (Maj pour le galop) |
 | Cadran du temps, carte, carnet | T, M, J (dévoilés au fil de l’histoire) |
 | Passer une réplique | Entrée |
 | Pause et réglages | Échap |
@@ -29,9 +30,23 @@ Le personnage (explorateur ou exploratrice) se choisit dans les réglages. Manet
 ## L’aventure
 
 1. **Le gardien de sable** : Gizeh aujourd’hui. Réveiller Khep, toucher la première pierre, voir la pyramide à côté de l’Arc de triomphe, entrer par la brèche, monter la Grande Galerie, trouver la cuve.
-2. **Le grand chantier** : −2570. La plateforme à ciel ouvert, la rampe, l’inspecteur Merer, un bloc à tirer en rythme, puis la pyramide achevée.
+2. **Le grand chantier** : −2570, puis −2600. La plateforme à ciel ouvert, la carrière, l’inspecteur Merer, la rampe, le nord cherché dans les étoiles, puis la pyramide achevée.
 3. **Les brouillons** : la carte ouvre Saqqarah, puis Dahchour.
-4. **Trois rois** : Gizeh en −2500. Ensuite, exploration libre : 15 époques et 19 pages de carnet.
+4. **Trois rois** : Gizeh en −2500, et le Sphinx à repeindre. Ensuite, exploration libre, guidée vers les pages manquantes du carnet : 15 époques et 20 pages.
+
+## Les sept mystères
+
+Chaque question se résout avec les mains. Un sceau s’ajoute au carnet, avec ce qui est prouvé et ce qu’on suppose.
+
+| Mystère | Épreuve |
+| --- | --- |
+| Comment tailler sans fer ? | Suivre le trait rouge au ciseau de cuivre, changer d’outil quand il s’émousse |
+| Comment tirer deux tonnes et demie ? | Mouiller le sable et tirer en rythme avec l’équipe |
+| Comment hisser les blocs ? | Régler la pente d’une rampe pour vingt hommes |
+| Comment trouver le nord sans boussole ? | Viser une étoile à son lever et à son coucher, puis couper l’angle en deux |
+| Qui a eu l’idée ? | Empiler les étages de Djéser |
+| Jusqu’où peut-on pencher ? | Choisir la pente avant que le sol ne cède |
+| De quelle couleur était le Sphinx ? | Le repeindre, pot par pot |
 
 ## Entrer dans les pyramides
 
@@ -46,6 +61,8 @@ Le personnage (explorateur ou exploratrice) se choisit dans les réglages. Manet
 - Dimensions extérieures, positions et orientation des pyramides, couloirs et chambres : d’après les relevés publiés (Petrie pour l’intérieur de Khéops). Quelques passages sont élargis ou adoucis pour qu’on puisse y marcher.
 - Aspect des intérieurs (pierres, enduits, passerelles, mains courantes, lampes) : modelé d’après des photos de Wikimedia Commons, non incluses dans le jeu. Les taches et les joints ne sont pas ceux de chaque pierre réelle. L’entrée basse de Khéphren n’est pas modelée, son long couloir est approché, et les graffitis de la pyramide rouge sont évoqués.
 - Les dates sont approximatives, à quelques décennies près.
+- Sphinx : volumes d’après les relevés et la reconstitution de Mark Lehner, et des photos de Wikimedia Commons. Des traces de rouge, de bleu et de jaune subsistent, mais leur date et leur étendue sont discutées ; la barbe a peut-être été ajoutée plus tard.
+- Le char est un anachronisme assumé : l’Égypte ne le connaîtra que mille ans après Khéops. Khep le dit dans le jeu.
 - La forme des rampes est une hypothèse : aucun texte ne la décrit. Khep le dit dans le jeu.
 - Le nombre de personnes visibles, les campements et le tracé du port sont une évocation.
 
@@ -57,12 +74,12 @@ Three.js, Vite et TypeScript, sans moteur de jeu. Relief et matières calculés 
 | --- | --- |
 | `src/core` | rendu, matières, sons, commandes |
 | `src/world` | sites, relief, pyramides, intérieur, chantier, foule, Khep |
-| `src/story` | étapes, répliques, carnet |
+| `src/story` | étapes, mystères et épreuves, répliques, carnet |
 | `src/ui` | interface, cartes, cadran |
 | `src/world/kheops.ts`, `khephren.ts`, `rouge.ts` | plans des intérieurs, assemblés par `masonry.ts` |
 | `tools` | textures, modèles Blender, voix, bruitages, captures |
 
-Pour essayer une étape précise : `/?dev&etape=galerie` (ou `eveil`, `pierre`, `breche`, `chantier`, `attelage`, `horizon`, `saqqarah`, `dahchour`, `epilogue`, `libre`).
+Pour essayer une étape précise : `/?dev&etape=galerie` (ou `eveil`, `pierre`, `breche`, `chantier`, `carriere`, `attelage`, `rampe`, `etoiles`, `horizon`, `saqqarah`, `dahchour`, `epilogue`, `couleurs`, `libre`).
 
 ## Crédits
 

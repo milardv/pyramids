@@ -6,7 +6,7 @@ const mat = (frag: string, u: Record<string, THREE.IUniform>, extra: THREE.Shade
 /** Colonne de lumière posée sur l'objectif. */
 export class Beacon {
   o: THREE.Mesh; private a = { value: 0 }; want = 0
-  constructor() { const g = new THREE.CylinderGeometry(1.3, 1.3, 46, 32, 1, true); g.translate(0, 23, 0); this.o = new THREE.Mesh(g, mat('uniform float a; void main(){ float f=pow(clamp(1.-vU.y,0.,1.),2.6)*pow(clamp(vF,0.,1.),2.4)*(.65+.35*texture2D(uNoise,vec2(vU.x*2.,vU.y*2.-uTime*.12)).r); float s=smoothstep(0.,.08,vU.y); gl_FragColor=vec4(vec3(1.5,.85,.28)*f*a*.42*(.5+.5*s),1.); }', { a: this.a })); this.o.frustumCulled = false; this.o.renderOrder = 75 }
+  constructor(c = 'vec3(1.5,.85,.28)') { const g = new THREE.CylinderGeometry(1.3, 1.3, 46, 32, 1, true); g.translate(0, 23, 0); this.o = new THREE.Mesh(g, mat('uniform float a; void main(){ float f=pow(clamp(1.-vU.y,0.,1.),2.6)*pow(clamp(vF,0.,1.),2.4)*(.65+.35*texture2D(uNoise,vec2(vU.x*2.,vU.y*2.-uTime*.12)).r); float s=smoothstep(0.,.08,vU.y); gl_FragColor=vec4(' + c + '*f*a*.42*(.5+.5*s),1.); }', { a: this.a })); this.o.frustumCulled = false; this.o.renderOrder = 75 }
   update(dt: number, p: THREE.Vector3 | null, cam: THREE.Vector3) { if (p) this.o.position.copy(p); const d = p ? Math.hypot(p.x - cam.x, p.z - cam.z) : 0; this.want = p ? Math.min(1, Math.max(0, (d - 3) / 9)) : 0; this.a.value += (this.want - this.a.value) * (1 - Math.exp(-dt * 3)); this.o.visible = this.a.value > .01; const s = 1 + d * .008; this.o.scale.set(s, 1, s) }
 }
 /** Silhouettes d'or de monuments connus, dressées à l'échelle devant la pyramide. */

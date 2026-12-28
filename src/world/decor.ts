@@ -2,9 +2,10 @@ import * as THREE from 'three'
 import type { World } from './world'
 import type { Site, Stop } from './sites'
 import { surface, casts, G } from '../core/shade'
-import { T, model } from '../core/assets'
+import { T } from '../core/assets'
 import { scatter, type Place } from './props'
-import { byName, dress, textured } from './materials'
+import { byName, textured } from './materials'
+import { loadSphinx, buildSphinx } from './sphinx'
 import { fbm, lerp, rng, clamp, smooth } from './noise'
 
 interface Floor { a: [number, number, number]; b: [number, number, number]; r: number }
@@ -21,10 +22,9 @@ function box(w: number, h: number, d: number, taper = 0) {
 
 /** Tout ce qui entoure les pyramides. */
 export class Decor {
-  group = new THREE.Group(); private cache = new Map<string, { g: THREE.Group; floors: Floor[]; boxes: Box[] }>(); private cur: { g: THREE.Group; floors: Floor[]; boxes: Box[] } | null = null; sphinx: Record<string, THREE.Object3D> = {}
+  group = new THREE.Group(); private cache = new Map<string, { g: THREE.Group; floors: Floor[]; boxes: Box[] }>(); private cur: { g: THREE.Group; floors: Floor[]; boxes: Box[] } | null = null
   constructor(readonly w: World) {}
-  async load() { const [a, b] = await Promise.all([model('sphinx.glb'), model('sphinx_new.glb')]); const old = surface({ defines: { TINT: 1 }, uniforms: { map: { value: T.limestone.map }, nrm: { value: T.limestone.nrm } }, fragHead: 'uniform sampler2D map, nrm;', frag: `vec2 q=abs(N.y)>.6?vP.xz:abs(N.x)>abs(N.z)?vP.zy:vP.xy; vec3 t=texture2D(map,q*.3).rgb; vec4 b=texture2D(nrm,q*.3), b2=texture2D(nrm,q*1.3); vec4 n=texture2D(uNoise,vec2(q.x*.02,vP.y*.35)), n2=texture2D(uNoise,q*.07); float l=dot(t,vec3(.3,.6,.1)); s.alb=mix(vec3(l),t,.5)*vec3(1.02,.90,.72)*vTint.rgb*(.72+.5*n.r)*(.8+.35*n2.g); s.ao=vTint.g; float nk=1.-smoothstep(30.,160.,length(vP-cameraPosition)); s.N=bump(N,q,((b.xy*2.-1.)*.9+(b2.xy*2.-1.)*.5)*nk);` })
-    for (const [k, m] of [['old', a], ['new', b]] as const) { dress(m); if (k === 'old') m.traverse(o => { const x = o as THREE.Mesh; if (x.isMesh) x.material = old }); else m.traverse(o => { const x = o as THREE.Mesh; if (x.isMesh) x.material = surface({ defines: { TINT: 1 }, uniforms: { map: { value: T.limestone.map } }, fragHead: 'uniform sampler2D map;', frag: 'vec2 q=abs(N.y)>.6?vP.xz:abs(N.x)>abs(N.z)?vP.zy:vP.xy; float l=dot(texture2D(map,q*.3).rgb,vec3(.4)); s.alb=vTint.rgb*(.75+.45*l); s.ao=1.; s.rough=.8;' }) }); m.position.set(330 - 3, -40, 432); this.sphinx[k] = m } }
+  async load() { await loadSphinx() }
   private key(site: Site, stop: Stop) { return site.id === 'gizeh' ? 'gizeh' + (stop.past ? stop.year >= -2500 ? '3' : stop.year >= -2560 ? '2' : '1' : '0') : site.id + (stop.past ? stop.year >= -2650 ? '2' : '1' : '0') }
   hideAll() { if (this.cur) this.cur.g.visible = false }
   set(site: Site, stop: Stop) { WHITE ??= white(); WORN ??= worn(); this.hideAll(); const k = this.key(site, stop); let c = this.cache.get(k); if (!c) { c = { g: new THREE.Group(), floors: [], boxes: [] }; this.cur = c; if (site.id === 'gizeh') this.gizeh(c, +k.slice(-1)); else if (site.id === 'saqqarah') this.saqqarah(c, +k.slice(-1)); else this.dahchour(c, +k.slice(-1)); this.cache.set(k, c); this.group.add(c.g) } this.cur = c; c.g.visible = true }
@@ -53,10 +53,9 @@ export class Decor {
       // escalier de pierre vers l'entrée haute de Khéphren
       { const k = 44, l: any[] = []; for (let i = 0; i < k; i++) { const t = i / (k - 1); l.push({ x: lerp(-342.4, -323.1, t), y: lerp(9.9, 21.5, t) - 1.9, z: lerp(244.3, 253.4, t) }) } this.inst(box(.56, 1.92, 1.6), WORN, l); this.inst(box(4.4, 4.2, 4.4), WORN, [{ x: -321.4, y: 17.32, z: 254.0 }]); this.inst(box(.05, .95, .05), byName('copper'), l.filter((_, i) => i % 4 === 0).map(s => ({ ...s, y: s.y + 1.9, z: s.z - .74 }))); c.floors.push({ a: [-343.2, 10, 244], b: [-323.1, 21.53, 253.4], r: .85 }, { a: [-323.4, 21.53, 253.4], b: [-320.2, 21.53, 253.4], r: 1.3 }, { a: [-321.6, 21.54, 253.2], b: [-321.6, 21.54, 259], r: 1.0 }) }
     }
-    if (now || era === 3) { const s = this.sphinx[now ? 'old' : 'new']; this.add(s); this.solid(326, 432, 33, 8, -26); this.solid(360, 426.9, 10, 2.6, -36); this.solid(360, 437.1, 10, 2.6, -36); this.inst(box(1.9, 3.6, .7), byName('granite'), now ? [{ x: 347, y: -40, z: 432, yaw: Math.PI / 2 }] : [])
-      const t: any[] = []; const tw = (x: number, z: number, w: number, d: number, h: number) => { t.push({ x, y: this.h(x, z) - .5, z, s: [w, h, d] }); this.solid(x, z, w / 2, d / 2, this.h(x, z) + h - .5) }; const H = now ? 1 : 1.35; for (const [x, z, w, d, h] of [[408, 446, 2.6, 22, 7], [408, 480, 2.6, 26, 9], [448, 470, 2.6, 46, 8], [428, 447, 40, 2.6, 6.5], [428, 493, 40, 2.6, 8]]) tw(x, z, w, d, h * H); for (let i = 0; i < 6; i++) tw(414 + i * 5.6, 470, 1.1, 1.1, 4.4); this.inst(box(1, 1, 1), now ? WORN : WHITE, t)
+    if (now || era === 3) { buildSphinx({ h: (x, z) => this.h(x, z), add: o => this.add(o), solid: (...a) => this.solid(...a) }, now, WHITE)
       // chaussée de Khéphren
-      const cs: any[] = []; for (let i = 0; i < 62; i++) { const u = i / 61, x = lerp(-205, 396, u), z = lerp(356, 455, u); cs.push({ x, y: this.h(x, z) - .9, z, yaw: -.163, s: [10.2, now ? .95 : 1.1, 5] }); if (!now) for (const s of [-1, 1]) cs.push({ x: x + .16 * s * 2.6, y: this.h(x, z) - .2, z: z + s * 2.6, yaw: -.163, s: [10.2, 3.2, .8] }) } this.inst(box(1, 1, 1), now ? WORN : WHITE, cs) }
+      const cs: any[] = []; for (let i = 0; i < 62; i++) { const u = i / 61, x = lerp(-205, 379, u), z = lerp(356, 487, u); cs.push({ x, y: this.h(x, z) - .9, z, yaw: -.221, s: [10.2, now ? .95 : 1.1, 5] }); if (!now) for (const s of [-1, 1]) cs.push({ x: x - .22 * s * 2.6, y: this.h(x, z) - .2, z: z + s * 2.6, yaw: -.221, s: [10.2, 3.2, .8] }) } this.inst(box(1, 1, 1), now ? WORN : WHITE, cs) }
     if (!now) { this.add(this.water(900, 300, 1500, 2900)) }
     // palmeraie de la vallée
     const P: Place[] = []; let g = 0; while (P.length < (now ? 260 : 620) && g++ < 6000) { const x = 380 + R() * 800, z = -700 + R() * 1700; const y = this.h(x, z); if (y > -37.5 || y < -42.2 || fbm(x * .012, z * .012, 2) < .47) continue; P.push({ x, y: y - .1, z, yaw: R() * 6.28, s: .75 + R() * .5 }) } this.palms(P, 0)
