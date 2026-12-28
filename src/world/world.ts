@@ -53,9 +53,11 @@ export class World {
   collide(p: THREE.Vector3, r: number): Pyramid | null {
     let hit: Pyramid | null = null
     for (const q of this.pyramids) { const s = q.spec, L = q.state.level, y = p.y - s.y; if (L < .5 || y > L - .7) continue; const [hx, hz] = q.half(Math.max(0, y)); const dx = p.x - s.x, dz = p.z - s.z, ox = hx + r - Math.abs(dx), oz = hz + r - Math.abs(dz)
-      if (ox > 0 && oz > 0) { hit = q; if (this.decor.opening(p)) continue; if (ox < oz) p.x = s.x + Math.sign(dx) * (hx + r); else p.z = s.z + Math.sign(dz) * (hz + r) } }
+      if (ox > 0 && oz > 0) { hit = q; if (this.hole(p)) continue; if (ox < oz) p.x = s.x + Math.sign(dx) * (hx + r); else p.z = s.z + Math.sign(dz) * (hz + r) } }
     this.works.collide(p, r); this.decor.collide(p, r); return hit
   }
+  /** Vrai là où une entrée traverse la maçonnerie. */
+  hole: (p: THREE.Vector3) => boolean = () => false
   update(dt: number, cam: THREE.PerspectiveCamera) {
     this.terrain.update(cam); let best = 1e9; for (const p of this.pyramids) { p.update(cam.position); const d = Math.hypot(cam.position.x - p.spec.x, cam.position.z - p.spec.z) - p.spec.halfX; if (d < best) { best = d; G.uFocus.value.copy(p.nearFocus) } }
     this.works.update(dt); this.crowd.update(dt, cam); this.decor.update(dt, cam)

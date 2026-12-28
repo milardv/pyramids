@@ -21,7 +21,7 @@ const pair = (n: string): Set2 => ({ map: tex(n + '.webp', true), nrm: tex(n + '
 export const T = {
   limestone: pair('limestone'), sand: pair('sand'), gravel: pair('gravel'), wood: pair('wood'), bark: pair('bark'),
   mud: pair('mud'), linen: pair('linen'), thatch: pair('thatch'), granite: pair('granite'),
-  ripple: tex('ripple_n.webp', false), noise: tex('noise.png', false), skin: tex('skin.webp', true, true), skinGltf: tex('skin.webp', true, false),
+  ripple: tex('ripple_n.webp', false), noise: tex('noise.png', false), skin: tex('skin.webp', true, true), skinF: tex('skin_f.webp', true, true), skinGltf: tex('skin.webp', true, false),
 }
 export type Model = Record<string, THREE.Object3D>
 export async function model(file: string) {

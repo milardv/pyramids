@@ -50,5 +50,7 @@
  "n_reine": ["khep", "La fameuse chambre de la reine. Cette niche en escalier ? Personne ne sait à quoi elle servait. Même moi."],
  "n_fond": ["khep", "Trente mètres sous la pyramide. Une chambre abandonnée en plein travail : les coups d’outils sont encore là, comme si la pause durait depuis hier."],
  "n_sphinx": ["khep", "Le Sphinx. Taillé d’un seul bloc dans la colline, long comme six autobus. Et non, ce n’est pas Napoléon qui lui a cassé le nez."],
+ "n_belzoni": ["khep", "La chambre de Khéphren. Et ce graffiti géant ? Belzoni, un ancien hercule de foire, tout fier d’être entré le premier, en 1818. Raté : des pilleurs étaient passés des siècles avant lui."],
+ "n_rouge": ["khep", "La pyramide rouge. Lève la tête : onze rangs de pierre qui se rapprochent, sans une goutte de mortier pour les tenir. C’est ici qu’on a répété la Grande Galerie."],
  "n_port": ["khep", "Eh oui, un port, au pied des pyramides ! Le Nil passait tout près. Sans lui, pas de pierre, pas de pain, pas de pyramide."]
 }

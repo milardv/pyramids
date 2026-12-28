@@ -200,7 +200,7 @@ class Rig:
         self.L = {s: (np.linalg.norm(b.head["calf" + s] - b.head["thigh" + s]), np.linalg.norm(b.head["foot" + s] - b.head["calf" + s])) for s in ("_l", "_r")}
         self.ankle = b.head["foot_l"][2]
 
-    def solve(self, pel, tilt=0, spine=(0, 0, 0), yaw=0, roll=0, neck=0, head=0, headyaw=0, feet=None, arms=None, hands=None, knees=(0, 0), toe=(0, 0), shoulder=(0, 0)):
+    def solve(self, pel, tilt=0, spine=(0, 0, 0), yaw=0, roll=0, neck=0, head=0, headyaw=0, feet=None, arms=None, hands=None, knees=(0, 0), toe=(0, 0), shoulder=(0, 0), grab=None):
         """pel : décalage du bassin ; feet : positions des chevilles ; arms : positions des poignets. Repère Blender, avant = -Y."""
         h = self.h; R, P = {}, {}; X = np.array([1.0, 0, 0]); Z = np.array([0, 0, 1.0]); Y = np.array([0, 1.0, 0])
         def link(b, r): p = PARENT[b]; R[b] = r @ R[p]; P[b] = P[p] + R[p] @ (h[b] - h[p])
@@ -218,6 +218,9 @@ class Rig:
             link("clavicle" + s, rot(Y, -sg * shoulder[k])); tgt, pole = arms[k]; ik("upperarm" + s, "lowerarm" + s, "hand" + s, tgt, pole, None)
             R["hand" + s] = R["lowerarm" + s].copy()
             if hands and hands[k] is not None: R["hand" + s] = align(R["hand" + s] @ (self.t["hand" + s] - h["hand" + s]), hands[k]) @ R["hand" + s]
+            if grab is not None and s == "_r":                                  # tourne la paume pour tenir le manche dans la direction voulue
+                ax = unit(R["hand_r"] @ (self.t["hand_r"] - h["hand_r"])); a0 = unit(R["hand_r"] @ (h["index_01_r"] - h["pinky_01_r"])); g = unit(np.array(grab, float) - ax * np.dot(grab, ax)); a0 = unit(a0 - ax * a0.dot(ax)); an = math.atan2(np.cross(a0, g).dot(ax), a0.dot(g))
+                R["hand_r"] = rot(ax, an) @ R["hand_r"]; R["lowerarm_r"] = rot(ax, an * .45) @ R["lowerarm_r"]
         M = np.zeros((len(BONES), 3, 4))
         for b, i in IDX.items(): M[i, :, :3] = R[b]; M[i, :, 3] = P[b] - R[b] @ h[b]
         self.P, self.R = P, R; return M

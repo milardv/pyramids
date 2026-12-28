@@ -22,6 +22,8 @@ export const G = {
   uLightP: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
   uLightC: { value: Array.from({ length: 6 }, () => new THREE.Color(0, 0, 0)) },
   uLightN: { value: 0 },
+  /** Rang à partir duquel les lumières sont des lampes fixes, déjà cuites dans les parois. */
+  uLightB: { value: 6 },
   uSpot: { value: new THREE.Vector4(0, 0, -1, .5) },
   uNoise: { value: null as THREE.Texture | null },
 }
@@ -37,7 +39,7 @@ float sq(float x){ return x*x; }
 export const LIGHTING = /* glsl */ `
 uniform sampler2DShadow uShadow; uniform mat4 uShadowM; uniform vec4 uShadowP, uSpot;
 uniform vec4 uPyrA[8], uPyrB[8]; uniform int uPyrN;
-uniform vec4 uLightP[6]; uniform vec3 uLightC[6]; uniform int uLightN;
+uniform vec4 uLightP[6]; uniform vec3 uLightC[6]; uniform int uLightN, uLightB;
 
 float mapShadow(vec3 P, vec3 N){
   if(uShadowP.y<.5) return 1.;
@@ -89,6 +91,9 @@ vec3 lightSurf(Surf s, vec3 P, vec3 gN, float cloud){
     c+=dif*uSkyCol*s.ao*(.6+.4*s.N.y); c+=F*uSkyCol*s.ao*mix(.3,2.5,s.metal)*(1.-s.rough*.6);
   }
   for(int i=0;i<uLightN;i++){
+    #ifdef BAKED
+    if(i>=uLightB) break;
+    #endif
     vec3 l=uLightP[i].xyz-P; float d2=dot(l,l), r=uLightP[i].w; if(d2>r*r) continue;
     float d=sqrt(d2); l/=d; float nl=dot(s.N,l); if(nl<=0.) continue;
     float at=sq(clamp(1.-sq(d2/(r*r)),0.,1.))/(d2+1.3);

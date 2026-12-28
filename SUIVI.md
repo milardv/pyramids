@@ -1,19 +1,20 @@
 # Suivi
 
-État au 28 décembre 2026 : première version jouable, du prologue à l’exploration libre.
+État au 28 décembre 2026 : jeu jouable du prologue à l’exploration libre, personnage visible, trois pyramides visitables.
 
 ## Vérifié
 - Histoire complète enchaînée automatiquement, sans erreur.
-- Marche réelle avec collisions : escalier, tunnel, Grande Galerie, chambres du roi, de la reine et du fond, rampe du chantier.
-- 60 images/s en 1920 × 1080 sur Intel Iris Xe (Chrome, qualité équilibrée), dans neuf scènes.
-- Version compilée : démarrage, sauvegarde, reprise. Mode développement : pause.
+- Marche réelle avec collisions, aller et retour : Khéops, Khéphren et pyramide rouge, de l’escalier extérieur à la dernière chambre ; rampe du chantier.
+- Personnage : trois vues, marche, course, saut, accroupi, torche, traction du bloc.
+- Rendus des intérieurs comparés côte à côte avec des photos de Wikimedia Commons.
+- Environ 60 images/s en 1920 × 1080 sur Intel Iris Xe (Chrome, qualité équilibrée), avec une finesse réduite par moments au pied de Khéops.
+- Version compilée : démarrage, sauvegarde, reprise.
 
 ## Pas encore vérifié
 - Rendu sonore à l’oreille : seuls les niveaux ont été mesurés.
-- Manette, téléphone, Firefox et Safari.
+- Manette, téléphone (dont les boutons Sauter et Se baisser), Firefox et Safari.
 
 ## Pistes
-- Entrer dans les pyramides de Saqqarah et de Dahchour (extérieur seulement pour l’instant).
+- Entrer dans la rhomboïdale, Mykérinos et la pyramide de Djéser (extérieur seulement).
 - Varier les visages et les vêtements des ouvriers, ajouter des femmes et des enfants dans les campements.
 - Visages animés pour Merer, dialogues à choix.
-- Crédits ElevenLabs : environ 3 900 restants jusqu’au renouvellement de janvier.

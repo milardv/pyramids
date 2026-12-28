@@ -52,3 +52,6 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
 @media (pointer:coarse){kbd{display:none}.touches{gap:16px;font-size:20px}.act{padding:10px 16px;background:#1a0e06a0}.mini{bottom:auto;top:96px}}
 @media (max-width:760px){.carnet .livre{grid-template-columns:1fr;grid-template-rows:38% 1fr}.carnet ol{padding:20px}.carnet article{padding:18px 20px}.but{font-size:17px}.lieu{font-size:17px}.carte .note{max-width:72vw}.regl{grid-template-columns:auto 170px}}
 @media (prefers-reduced-motion:reduce){.touches .neuf kbd{animation:none}.trouve{transition:none}}
+
+.bref{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:26px;font-style:italic;pointer-events:none}
+@media (max-height:720px){.pause h2{font-size:48px}.pause nav{gap:6px;font-size:22px}}

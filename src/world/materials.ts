@@ -27,6 +27,7 @@ export function byName(name: string): Surface {
   let m = cache.get(name); if (m) return m
   const n = name.replace(/\.\d+$/, '')
   switch (n) {
+    case 'ember': m = surface({ defines: { TINT: 1 }, frag: 'vec4 n=texture2D(uNoise,vUv*2.2); s.alb=vec3(.030,.020,.014); s.emi=vec3(1.9,.42,.05)*smoothstep(.55,.85,n.r+.15*sin(uTime*2.+n.g*9.)); s.rough=.95;' }); break
     case 'wood': m = textured('wood', { scale: .8, tint: [1.05, .95, .85] }); break
     case 'linen': m = textured('linen', { scale: 1.6, sat: 0, tint: [2.0, 1.78, 1.42], double: true, trans: .35, bump: .6 }); break
     case 'mud': m = textured('mud', { scale: .5, tint: [2.0, 1.85, 1.7], double: true }); break

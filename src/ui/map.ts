@@ -1,7 +1,7 @@
 import { SITES, type SiteId } from '../world/sites'
 import type { World } from '../world/world'
 import type { Player } from '../world/player'
-import { yAsc, yDesc, KING, QUEEN, PIT } from '../world/interior'
+import { yAsc, yDesc, KING, QUEEN, PIT, type Coupe } from '../world/interior'
 
 const INK = '#1f130a', RED = '#a63a1c', NIL = '#4f8f8a'
 type C = CanvasRenderingContext2D
@@ -62,6 +62,7 @@ export class Maps {
   }
   /** Coupe nord-sud de Khéops, la vue change avec l'étage. */
   section(cv: HTMLCanvasElement, big: boolean) {
+    if (this.p.inner.cur.coupe) return this.other(cv, big, this.p.inner.cur.coupe)
     const g = cv.getContext('2d')!, W = cv.width, H = cv.height, p = this.p.pos, u = big ? H / 900 : W / 260; if (big) this.bg(g, W, H); else { g.fillStyle = '#d6b981'; g.fillRect(0, 0, W, H) } const k = big ? H / 215 : W / 74, cz = big ? 0 : p.z, cy = big ? 52 : p.y + 2; const X = (z: number) => W / 2 + (z - cz) * k, Y = (y: number) => H / 2 - (y - cy) * k
     g.fillStyle = '#c69a5c'; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(X(-115), Y(0)); g.lineTo(X(0), Y(146.6)); g.lineTo(X(115), Y(0)); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#a87a4688'; g.fillRect(X(-190), Y(0), X(190) - X(-190), Y(-50) - Y(0)); g.beginPath(); g.moveTo(X(-190), Y(0)); g.lineTo(X(190), Y(0)); g.stroke()
     if (big) { g.strokeStyle = '#1f130a33'; g.lineWidth = u; for (let y = 4; y < 146; y += 4) { const h = 115 * (1 - y / 146.6); g.beginPath(); g.moveTo(X(-h), Y(y)); g.lineTo(X(h), Y(y)); g.stroke() } }
@@ -69,6 +70,15 @@ export class Maps {
     way([[-101.8, 17], [-7.8, yDesc(-7.8)], [1.2, -30]], 1.6); way([[-110, 6.6], [-79.5, 6.8], [-71.5, yAsc(-71.5)]], 2.3); way([[-79, yAsc(-79)], [-41.3, yAsc(-41.3)]], 1.6); way([[-41.3, yAsc(-41.3)], [2.2, yAsc(2.2)]], 8.6); way([[-41, yAsc(-41.3)], [-2.6, QUEEN.y]], 1.4); way([[QUEEN.z0, QUEEN.y], [QUEEN.z1, QUEEN.y]], 5.4); way([[2.2, KING.y], [9.1, KING.y]], 1.6); way([[KING.z0, KING.y], [KING.z1, KING.y]], KING.h); way([[PIT.z0, PIT.y], [PIT.z1, PIT.y]], PIT.h)
     if (big) { for (let i = 0; i < 5; i++) way([[KING.z0, KING.y + 7.6 + i * 2.8], [KING.z1, KING.y + 7.6 + i * 2.8]], 1.2); g.fillStyle = INK; g.font = `${24 * u}px "IM Fell DW Pica"`; g.textAlign = 'left'; for (const [n, z, y] of [['Chambre du roi', 17, 45], ['Chambre de la reine', 5, 23], ['Chambre souterraine', 12, -29], ['Couloir descendant', -36, -24]] as [string, number, number][]) g.fillText(n, X(z), Y(y)); g.textAlign = 'right'; g.fillText('Grande Galerie', X(-30), Y(41)); g.fillText('Brèche', X(-114), Y(7)); g.textAlign = 'left' }
     const x = X(p.z), y = Y(p.y + 1.2); g.fillStyle = RED; g.strokeStyle = '#fff2cf'; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(x, y, (big ? 8 : 8.5) * u, 0, 7); g.stroke(); g.fill(); const d = -Math.cos(this.p.yaw); if (Math.abs(d) > .35) { const s = Math.sign(d); g.beginPath(); g.moveTo(x + s * 21 * u, y); g.lineTo(x + s * 11 * u, y - 7 * u); g.lineTo(x + s * 11 * u, y + 7 * u); g.fill() }
+  }
+  /** Coupe des autres pyramides visitables. */
+  private other(cv: HTMLCanvasElement, big: boolean, c: Coupe) {
+    const g = cv.getContext('2d')!, W = cv.width, H = cv.height, p = this.p.pos, u = big ? H / 900 : W / 260; if (big) this.bg(g, W, H); else { g.fillStyle = '#d6b981'; g.fillRect(0, 0, W, H) } const k = big ? H / (c.H * 1.6) : W / 74, cz = big ? c.z : p.z, cy = big ? c.y + c.H * .32 : p.y + 2, X = (z: number) => W / 2 + (z - cz) * k, Y = (y: number) => H / 2 - (y - cy) * k
+    g.fillStyle = '#c69a5c'; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(X(c.z - c.half), Y(c.y)); g.lineTo(X(c.z), Y(c.y + c.H)); g.lineTo(X(c.z + c.half), Y(c.y)); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#a87a4688'; g.fillRect(X(c.z - 190), Y(c.y), X(c.z + 190) - X(c.z - 190), 50 * k); g.beginPath(); g.moveTo(X(c.z - 190), Y(c.y)); g.lineTo(X(c.z + 190), Y(c.y)); g.stroke()
+    if (big) { g.strokeStyle = '#1f130a33'; g.lineWidth = u; for (let y = 4; y < c.H; y += 4) { const h = c.half * (1 - y / c.H); g.beginPath(); g.moveTo(X(c.z - h), Y(c.y + y)); g.lineTo(X(c.z + h), Y(c.y + y)); g.stroke() } }
+    for (const w of c.ways) { g.fillStyle = '#f8ecc9'; g.strokeStyle = INK; g.lineWidth = 1.3 * u; g.beginPath(); w.p.forEach(([z, y], i) => i ? g.lineTo(X(z), Y(y)) : g.moveTo(X(z), Y(y))); [...w.p].reverse().forEach(([z, y]) => g.lineTo(X(z), Y(y + w.h))); g.closePath(); g.fill(); g.stroke() }
+    if (big) { g.fillStyle = INK; g.font = `${24 * u}px "IM Fell DW Pica"`; for (const [n, z, y, a] of c.names) { g.textAlign = a; g.fillText(n, X(z), Y(y)) } g.textAlign = 'left' }
+    const x = X(p.z), y = Y(p.y + 1.2); g.fillStyle = RED; g.strokeStyle = '#fff2cf'; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(x, y, 8.4 * u, 0, 7); g.stroke(); g.fill()
   }
   mini(cv: HTMLCanvasElement, target: { x: number; z: number } | null) {
     const g = cv.getContext('2d')!, W = cv.width; if (this.p.inside) { this.section(cv, false); return } const p = this.p.pos, m = 520, u = W / 260; g.save(); g.translate(W / 2, W / 2); g.rotate(this.p.yaw); g.translate(-W / 2, -W / 2); g.save(); g.translate(-W * .25, -W * .25); this.plan(g, W * 1.5, W * 1.5, p.x, p.z, m * 1.5, u, [], false, []); g.restore()

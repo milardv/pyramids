@@ -18,7 +18,7 @@ const pyr = (id: string, name: string, x: number, y: number, z: number, base: nu
 
 // ---------- Gizeh : distances et altitudes réelles, x = est, z = sud, origine au centre de Khéops ----------
 const KHEOPS = pyr('kheops', 'Khéops', 0, 0, 0, 230.33, 146.6, { hole: [0, 8.1, 1.25, 1.75], now: { level: 138.75, cased: [0, 0] } })
-const KHEPHREN = pyr('khephren', 'Khéphren', -334, 10, 353.5, 215.25, 143.5, { inset: 2.5, course: [1.05, .55], now: { level: 136.4, cased: [101, 143] }, tint: [1.0, .92, .79] })
+const KHEPHREN = pyr('khephren', 'Khéphren', -334, 10, 353.5, 215.25, 143.5, { hole: [12.4, 12.5, 1.0, 1.3], inset: 2.5, course: [1.05, .55], now: { level: 136.4, cased: [101, 143] }, tint: [1.0, .92, .79] })
 const MYKERINOS = pyr('mykerinos', 'Mykérinos', -574, 13, 739, 103.4, 65.5, { course: [.9, .6], now: { level: 61, cased: [0, 0] }, tint: [.98, .9, .78] })
 const queen = (id: string, z: number, b: number, h: number) => pyr(id, 'Pyramide de reine', 203, 0, z, b, h, { course: [.8, .5], now: { level: h * .66, cased: [0, 0] }, tint: [.96, .88, .75] })
 const QUEENS = [queen('g1a', 22, 49.5, 30.2), queen('g1b', -34 + 68, 49, 30), queen('g1c', 92, 46.2, 29.6)]; QUEENS[0].z = -24
@@ -81,7 +81,7 @@ const SAQQARAH: Site = {
 // ---------- Dahchour : deux kilomètres entre la rhomboïdale et la rouge, comme en vrai ----------
 const bent = (y: number): [number, number] => { const h = y < 47.04 ? 94.7 - y / 1.391 : Math.max(0, 94.7 - 47.04 / 1.391 - (y - 47.04) / .9396); return [h, h] }
 const RHOMB: PyrSpec = { ...pyr('rhomb', 'Pyramide rhomboïdale', 160, 0, 1000, 189.43, 104.71), profile: bent, breaks: [0, 47.04, 104.71], course: [.75, .6], now: { level: 101.1, cased: [3.5, 97] }, tint: [1, .92, .78], shadow: [{ half: 111.8, H: 105 }] }
-const ROUGE: PyrSpec = pyr('rouge', 'Pyramide rouge', -160, 0, -1000, 220, 105, { course: [.95, .65], now: { level: 104, cased: [0, 0] }, tint: [1.06, .80, .62] })
+const ROUGE: PyrSpec = pyr('rouge', 'Pyramide rouge', -160, 0, -1000, 220, 105, { hole: [4, 28.9, 1.0, 1.3], course: [.95, .65], now: { level: 104, cased: [0, 0] }, tint: [1.06, .80, .62] })
 const dahH = (x: number, z: number) => { let h = 20 * Math.pow(fbm(x * .0032 + 11, z * .0042, 4), 1.5) - 3 + 4.5 * (1 - Math.abs(vnoise(x * .011 + 5, z * .015) * 2 - 1)) + 1.2 * fbm(x * .03, z * .03, 2); for (const [cx, cz, r] of [[160, 1000, 104], [-160, -1000, 118]]) h = lerp(0, h, smooth(r, r + 90, Math.max(Math.abs(x - cx), Math.abs(z - cz)))); return lerp(h, -30, smooth(800, 1050, x)) }
 const DAHCHOUR: Site = {
   id: 'dahchour', name: 'Dahchour', lat: 29.7995, lon: 31.2078, water: -200, spawn: { x: 300, z: 832, yaw: 2.42 }, pyramids: [RHOMB, ROUGE], height: dahH,

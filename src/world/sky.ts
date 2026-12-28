@@ -37,10 +37,10 @@ export function applyMood(m: Mood, view: { final: THREE.ShaderMaterial }) {
   const a = m.az * Math.PI / 180, e = m.el * Math.PI / 180
   G.uSunDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize()
   G.uSunCol.value.setRGB(...m.sun); G.uSkyCol.value.setRGB(...m.sky); G.uHorCol.value.setRGB(...m.hor); G.uGndCol.value.setRGB(...m.gnd); G.uFogCol.value.setRGB(...m.fog); G.uFogSun.value.setRGB(...m.fogSun)
-  G.uFog.value.set(m.dens, m.fall, m.base, 1); cloudiness.value = m.cloud; starlight.value = m.star; view.final.uniforms.exposure.value = m.exp
+  G.uFog.value.set(m.dens, m.fall, m.base, 1); cloudiness.value = m.cloud; starlight.value = m.star; view.final.uniforms.exposure.value = m.exp; view.final.uniforms.warm.value = 1
 }
 /** Obscurité des galeries : seule la torche compte. */
-export function insideMood(view: { final: THREE.ShaderMaterial }) { G.uSkyCol.value.setRGB(.020, .015, .012); G.uHorCol.value.setRGB(.03, .02, .013); G.uGndCol.value.setRGB(.012, .008, .006); G.uFogCol.value.setRGB(.012, .008, .005); G.uFog.value.set(.016, 0, 0, 1); view.final.uniforms.exposure.value = .92 }
+export function insideMood(view: { final: THREE.ShaderMaterial }) { G.uSkyCol.value.setRGB(.030, .027, .025); G.uHorCol.value.setRGB(.03, .025, .02); G.uGndCol.value.setRGB(.012, .010, .008); G.uFogCol.value.setRGB(.012, .010, .009); G.uFog.value.set(.012, 0, 0, 1); view.final.uniforms.exposure.value = .92; view.final.uniforms.warm.value = .3 }
 export const currentMood = () => structuredClone(cur)
 export function mixMood(a: Mood, b: Mood, t: number): Mood {
   const o: any = {}; for (const k of Object.keys(a) as (keyof Mood)[]) { const x = a[k], y = b[k]; o[k] = Array.isArray(x) ? x.map((v, i) => v + ((y as number[])[i] - v) * t) : (x as number) + ((y as number) - (x as number)) * t } return o
