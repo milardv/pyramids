@@ -1,0 +1,144 @@
+import * as THREE from 'three'
+import { G } from './core/shade'
+import { View, type Quality } from './core/view'
+import { ready } from './core/assets'
+import { Input } from './core/input'
+import { Sound } from './core/audio'
+import type { Scene } from './core/music'
+import { World } from './world/world'
+import { insideMood, applyMood, MOODS } from './world/sky'
+import { SITES, type SiteId, type Stop } from './world/sites'
+import { Interior, KING } from './world/interior'
+import { Scarab } from './world/scarab'
+import { Player } from './world/player'
+import { Dust, sandSheets } from './world/fx'
+import { Beacon, Giants } from './world/marks'
+import { clamp, lerp, smooth } from './world/noise'
+import { UI, year } from './ui/ui'
+import { Maps, type Pin } from './ui/map'
+import lines from './story/lines.json'
+
+export type V3 = [number, number, number]
+export interface Save { step: string; sites: SiteId[]; dial: boolean; map: boolean; notes: string[]; stops: string[]; free: boolean }
+const FRESH = (): Save => ({ step: 'prologue', sites: ['gizeh'], dial: false, map: false, notes: [], stops: [], free: false })
+const read = <T,>(k: string, d: T): T => { try { return { ...d, ...JSON.parse(localStorage.getItem(k) ?? '{}') } } catch { return d } }
+const key = (id: SiteId, s: Stop) => id + s.year
+/** Chemin conseillé dans la pyramide, de la brèche à la chambre du roi. */
+export const ROUTE: V3[] = [[0, 6.7, -108], [0, 6.7, -96], [.3, 6.6, -86], [3.4, 6.9, -79.5], [6.8, 7.75, -71.8], [7.3, 7.6, -69.5], [7.3, 21, -41.2], [7.85, 21.2, -40.2], [7.85, 24, -36.2], [7.3, 26, -33], [7.3, 41, -2], [7.3, 43.05, 1.4], [7.3, 43.05, 9.4], [6, 43.05, 11.6], [1.2, 43.05, 11.6]]
+
+export class Game {
+  view: View; world: World; inner: Interior; khep = new Scarab(); player: Player; input: Input; audio = new Sound(); ui: UI; maps: Maps; dust = new Dust(1400); sheets = sandSheets(); beacon = new Beacon(); giants = new Giants()
+  save = read('akhet', FRESH()); opt = read('akhet-reglages', { quality: 'equilibree' as Quality, sens: 1, tout: .9, voix: 1, musique: .8, subs: true })
+  target: THREE.Vector3 | null = null; targetName = ''; cine: { pos: THREE.Vector3; look: THREE.Vector3; roll?: number } | null = null; busy = false; fast = false; manual = false; dialHint = 'Suis d’abord Khep.'; scene: Scene | null = null; trail: [number, number][] = []; arrive: Stop | null = null; stuckable = true; talking = ''; onFrame: ((dt: number) => void) | null = null
+  private waits: { f: () => boolean; r: () => void }[] = []; private frames: ((dt: number) => void)[] = []; time = 0; private acts: { p: THREE.Vector3; r: number; label: string; fn: () => void }[] = []; private tail: Promise<void> = Promise.resolve(); private skipLine = false; private eye = 1; private leg = 0; private seek = 0; private camPrev = new THREE.Vector3(); private place = ''; private wander = 0
+  constructor(canvas: HTMLCanvasElement) {
+    this.view = new View(canvas); this.world = new World(this.view); this.inner = new Interior(); this.input = new Input(canvas); this.player = new Player(this.world, this.inner, this.input, this.view.camera); this.maps = new Maps(this.world, this.player); this.ui = new UI(this)
+    this.view.scene.add(this.inner.group, this.khep.group, this.dust.pts, this.beacon.o, this.giants.group); this.world.outdoor.add(this.sheets.o)
+    this.player.onStep = (k, run) => this.audio.step(k, run); this.player.onInside = v => { if (v) { insideMood(this.view); this.eye = .35 } else { applyMood(MOODS[this.world.stop.mood], this.view); this.eye = 3.2 } this.audio.echo(v ? .55 : 0) }
+    this.input.onKey = c => this.press(c); this.input.onUnlock = () => { if (!this.ui.open && !this.cine && !this.busy) this.ui.toggle('pause') }; document.addEventListener('visibilitychange', () => { if (document.hidden && this.ui.open !== 'pause') this.audio.pause(true); else if (!document.hidden && this.ui.open !== 'pause') this.audio.pause(false) })
+  }
+  async load() { await Promise.all([this.world.crowd.load(), this.world.decor.load(), this.khep.load()]); await this.player.load(); await ready(); this.applyOpt() }
+  applyOpt() { const o = this.opt; if (this.view.quality !== o.quality) this.view.setQuality(o.quality); this.player.sens = o.sens; Object.assign(this.audio.vol, { tout: o.tout, voix: o.voix, musique: o.musique }); this.audio.volumes(); localStorage.setItem('akhet-reglages', JSON.stringify(o)) }
+  keep() { localStorage.setItem('akhet', JSON.stringify(this.save)) }
+  reset() { this.save = FRESH(); this.keep(); this.ui.refresh() }
+  get U() { return this.view.final.uniforms }
+
+  // ---------- attente et mise en scène ----------
+  until(f: () => boolean) { return new Promise<void>(r => this.waits.push({ f, r })) }
+  wait(s: number) { const t = this.time + (this.fast ? s * .1 : s); return this.until(() => this.time >= t) }
+  frame() { return new Promise<number>(r => this.frames.push(r)) }
+  async tween(s: number, f: (k: number) => void) { if (this.fast) s *= .1; let t = 0; while (t < s) { t = Math.min(s, t + await this.frame()); f(smooth(0, 1, t / s)) } f(1) }
+  fade(to: number, s = .8) { const a = this.U.fade.value; return this.tween(s, k => { this.U.fade.value = lerp(a, to, k) }) }
+  /** Réplique : voix, sous-titres découpés, Khep s'anime. Les répliques se suivent sans se couper. */
+  say(id: keyof typeof lines) { const p = this.tail.then(() => this.speak(id)); this.tail = p; return p }
+  private async speak(id: keyof typeof lines) {
+    const [who, text] = lines[id] as [string, string]; this.skipLine = false; let d = this.fast ? .1 : await this.audio.voice(id); if (!d) d = text.length * .066 + .8; const parts: string[] = []; for (const s of text.match(/[^.?!:]+[.?!:]+(?:\s|$)/g) ?? [text]) { const l = parts.length - 1; if (l >= 0 && (parts[l].length + s.length < 96 || s.length < 16)) parts[l] += s; else parts.push(s) }
+    this.talking = who; const t0 = this.time; let acc = 0; for (const p of parts) { if (this.opt.subs) this.ui.say(who, p.trim()); acc += p.length / text.length; const end = t0 + d * acc; await this.until(() => this.time >= end || this.skipLine); if (this.skipLine) break } if (this.skipLine) this.audio.hush(); this.talking = ''; this.ui.unsay(); await this.wait(this.skipLine ? .05 : .28)
+  }
+  get quiet() { return !this.talking }
+  goal(text: string | null, sub = '', to?: V3 | null, name = '') { this.ui.goal(text, sub); this.target = to ? new THREE.Vector3(...to) : null; this.targetName = name; this.leg = 0 }
+  at(x: number, z: number, h = 1.2): V3 { return [x, this.world.ground(x, z, 1e9) + h, z] }
+  near(p: V3 | THREE.Vector3, r: number) { const [x, z] = Array.isArray(p) ? [p[0], p[2]] : [p.x, p.z]; return Math.hypot(this.player.pos.x - x, this.player.pos.z - z) < r }
+  action(label: string, p: V3, r: number) { return new Promise<void>(done => { const a = { p: new THREE.Vector3(...p), r, label, fn: () => { this.acts.splice(this.acts.indexOf(a), 1); done() } }; this.acts.push(a) }) }
+  /** Vol de caméra : positions et points regardés, lissés. */
+  async fly(pos: V3[], look: V3[], secs: number, o: { linear?: boolean } = {}) { const a = new THREE.CatmullRomCurve3(pos.map(p => new THREE.Vector3(...p)), false, 'centripetal'), b = new THREE.CatmullRomCurve3(look.map(p => new THREE.Vector3(...p)), false, 'centripetal'); this.cine ??= { pos: new THREE.Vector3(), look: new THREE.Vector3() }; const c = this.cine; let t = 0; const S = this.fast ? secs * .1 : secs; do { const u = t / S, k = o.linear ? u : smooth(0, 1, u) * .75 + u * .25; pos.length > 1 ? a.getPoint(k, c.pos) : c.pos.set(...pos[0]); look.length > 1 ? b.getPoint(k, c.look) : c.look.set(...look[0]); t += await this.frame() } while (t < S && !this.skipFly) }
+  skipFly = false
+  eyes(): V3 { const p = this.player.pos; return [p.x, p.y + 1.68, p.z] }
+  gaze(d = 30): V3 { const e = this.eyes(), v = this.player.dir; return [e[0] + v.x * d, e[1] + v.y * d, e[2] + v.z * d] }
+  discover(id: string) { if (this.save.notes.includes(id)) return; this.save.notes.push(id); this.keep(); this.ui.discover(id); this.audio.play('or', { gain: .55 }); this.khep.joy() }
+  open(...y: number[]) { const id = this.world.site.id; for (const s of SITES[id].stops) if (y.includes(s.year) && !this.save.stops.includes(key(id, s))) this.save.stops.push(key(id, s)); this.keep() }
+  stopOpen(s: Stop) { return this.save.free || s === this.world.stop || this.save.stops.includes(key(this.world.site.id, s)) }
+  stop(id: SiteId, y: number) { return SITES[id].stops.find(s => s.year === y)! }
+  where() { const s = this.world.stop; this.ui.where(this.world.site.name, s.past ? `${year(s.year)}, ${s.title.toLowerCase()}` : 'aujourd’hui') }
+  /** Installe le visiteur quelque part, sans effet. */
+  install(id: SiteId, y: number, at?: { x: number; z: number; yaw: number; y?: number }) { this.world.set(id, this.stop(id, y)); const s = at ?? SITES[id].spawn; this.player.put(s.x, s.z, s.yaw, at?.y); this.bring(); this.trail = []; this.where() }
+  bring() { const e = this.player.pos, d = this.player.dir; this.khep.warp(new THREE.Vector3(e.x + d.x * 2 - d.z * .8, e.y + 1.75, e.z + d.z * 2 + d.x * .8)) }
+
+  // ---------- voyages ----------
+  async askTime(s: Stop) {
+    if (this.busy) return; this.busy = true; const p = this.player, gz = this.world.site.id === 'gizeh', king = p.inside && p.place === 'Chambre du roi' && gz && s.year === -2570, from = this.world.stop.year; p.still = true; this.khep.joy(); this.audio.play('temps', { gain: .9 }); const n = this.ui.count(); this.beacon.o.visible = false
+    if (king) { // le lieu ne bouge pas, les murs s'effacent
+      const u = this.U, x = p.pos.x, z = p.pos.z, yaw = p.yaw; await this.tween(2.4, k => { u.storm.value = k * .55; u.flash.value = k * k * 1.6; this.eye = 1 + k * 5; this.inner.lit.value = 3; n.set(lerp(from, s.year, k * .5), 'à rebours') }); this.world.set('gizeh', s); p.put(clamp(x, -.05, 7.4), clamp(z, 9.4, 13.8), yaw, KING.y); p.pos.y = this.world.pyramids[0].state.level; this.bring(); this.eye = 6; await this.frame(); await this.frame(); this.audio.play('boum', { gain: .8 }); await this.tween(2.6, k => { u.storm.value = .55 * (1 - k); u.flash.value = 1.6 * (1 - k) ** 2; n.set(lerp(from, s.year, .5 + k * .5), s.title) })
+    } else {
+      const high = p.pos.y > this.world.terrain.height(p.pos.x, p.pos.z) + 5; if (p.inside || high) { await this.fade(1, .5); const q = p.inside ? { x: -40, z: -190, yaw: Math.PI - .2 } : this.world.site.spawn; p.put(q.x, q.z, q.yaw); this.bring(); await this.fade(0, .5) }
+      const u = this.U, S = this.fast ? 1.2 : 8.5; await this.tween(.7, k => { u.storm.value = k * .45; this.khep.power = 1 + k * 3 }); await this.world.travel(s, S, t => { n.set(lerp(from, s.year, smooth(.02, .97, t)), t > .5 ? s.title : ''); u.storm.value = .45 * (1 - smooth(0, .2, t)) + .75 * smooth(.88, 1, t); u.flash.value = smooth(.93, 1, t) * .5; this.view.sunVisible = .3 }, () => this.frame())
+      this.view.sunVisible = 1; this.safe(); this.audio.play('boum', { gain: .7 }); await this.tween(1.6, k => { u.storm.value = .75 * (1 - k); u.flash.value = .5 * (1 - k); this.khep.power = 4 - 3 * k })
+    }
+    n.end(); p.still = false; this.trail = []; this.busy = false; this.where()
+  }
+  /** Évite de réapparaître dans une pierre. */
+  safe() { const p = this.player.pos; for (let i = 0; i < 4; i++) this.world.collide(p, .5); p.y = this.world.ground(p.x, p.z, 1e9); this.player.vel.set(0, 0, 0) }
+  async askTravel(id: SiteId) {
+    if (this.busy || id === this.world.site.id || !this.save.sites.includes(id)) return; this.busy = true; if (this.ui.open !== 'carte') this.ui.toggle('carte'); this.ui.tabMap('vallee'); const r = this.maps.route = { from: this.world.site.id, to: id, t: 0 }; this.audio.play('temps', { gain: .35, rate: 1.2 }); await this.tween(3.4, k => { r.t = k }); this.U.fade.value = 1; await this.frame(); const st = this.arrive ?? SITES[id].stops[SITES[id].stops.length - 1]; this.arrive = null; this.install(id, st.year); this.maps.route = null; await this.frame(); await this.frame(); this.ui.toggle(null); this.audio.play('boum', { gain: .6 }); void this.fade(0, 1.6); this.busy = false; await this.ui.card(st.past ? year(st.year) : 'Aujourd’hui', this.world.site.name, st.note, 3)
+  }
+  unstick() { const p = this.player; if (p.inside) { let b = ROUTE[0], d = 1e9; for (const r of ROUTE) { const e = Math.hypot(r[0] - p.pos.x, r[1] - p.pos.y, r[2] - p.pos.z); if (e < d) { d = e; b = r } } p.putInside(b[0], b[1], b[2], p.yaw) } else { const s = this.world.site.spawn; p.put(s.x, s.z, s.yaw) } this.bring() }
+  pins(): Pin[] { const o: Pin[] = []; if (this.target) o.push({ x: this.target.x, z: this.target.z, name: this.targetName || 'Khep t’attend' }); if (this.world.site.id === 'gizeh') { if (!this.world.stop.past) o.push({ x: 0, z: -112, name: 'La brèche' }); if (!this.world.stop.past || this.world.stop.year === -2500) o.push({ x: 330, z: 432, name: 'Le Sphinx' }); if (this.world.stop.past) o.push({ x: 540, z: 240, name: 'Le port' }) } return o }
+
+  // ---------- clavier ----------
+  private press(c: string) {
+    const u = this.ui; if (c === 'Space') { if (this.talking) this.skipLine = true; return } if (c === 'Escape') { if (u.open) u.toggle(null); else if (!this.cine && !this.busy && !this.input.locked && this.started) u.toggle('pause'); return } if (u.open === 'cadran') { if (c === 'ArrowLeft' || c === 'KeyA') u.turn(-1); if (c === 'ArrowRight' || c === 'KeyD') u.turn(1); if (c === 'KeyE' || c === 'Enter') u.go(); if (c === 'KeyT') u.toggle(null); return }
+    if (this.busy || this.cine || !this.started) return; if (c === 'KeyT' && this.save.dial) u.toggle('cadran'); if (c === 'KeyM' && this.save.map) u.toggle('carte'); if ((c === 'KeyC' || c === 'Tab') && this.save.notes.length) u.toggle('carnet'); if (c === 'KeyE' && !u.open) this.current?.fn()
+  }
+  started = false; private current: { fn: () => void; label: string } | null = null
+
+  // ---------- boucle ----------
+  private lights() {
+    let n = 0; const L = (p: THREE.Vector3, r: number, c: V3) => { G.uLightP.value[n].set(p.x, p.y, p.z, r); G.uLightC.value[n].setRGB(...c); n++ }, f = .9 + .1 * Math.sin(this.time * 13) + .05 * Math.sin(this.time * 29.7), pl = this.player, inside = pl.inside && !this.cine
+    if (inside) { const k = pl.torchOn; L(pl.torch, 17, [11.5 * f * k, 6.9 * f * k, 3.5 * f * k]); const c = this.view.spotCam; c.position.copy(pl.torch); c.quaternion.copy(this.view.camera.quaternion); c.updateMatrixWorld(); const d = pl.dir; G.uSpot.value.set(d.x, d.y, d.z, .6) }
+    const s = this.khep.sun(new THREE.Vector3()), kp = this.khep.power * (this.khep.awake ? 1 : .4); L(s, pl.inside ? 13 : 7, pl.inside ? [4.6 * kp, 3.1 * kp, 1.5 * kp] : [5 * kp, 3 * kp, 1.2 * kp]); if (pl.inside && this.inner.lit.value > -50 && this.leg >= 6) { const z = clamp(pl.pos.z + 5, -39, .1); if (z < this.inner.lit.value && pl.pos.z < 2) L(new THREE.Vector3(7.3, pl.pos.y + 2.4 + (z - pl.pos.z) * .49, z), 12, [5.5, 3.1, 1.2]) } if (!pl.inside) for (const p of this.world.works.fires(pl.pos)) L(p, 9, [14 * f, 6 * f, 2 * f]); G.uLightN.value = n
+  }
+  private march(dx: number, dz: number, far: number) { const p = this.player.pos, l = Math.hypot(dx, dz) || 1; let q = this.inner.at(p.x, p.y, p.z, 0), x = p.x, z = p.z, y = q?.y ?? p.y, h = q?.h ?? 1.5; for (let s = .25; s <= far; s += .25) { const u = p.x + dx / l * s, v = p.z + dz / l * s, a = this.inner.at(u, y, v, .2); if (!a) break; x = u; z = v; y = a.y; h = a.h } return new THREE.Vector3(x, y + Math.min(h * .62, 1.5), z) }
+  private guide(dt: number) {
+    const k = this.khep, p = this.player, c = this.view.camera.position; if (!k.awake) { k.update(dt, p.inside, -1e9); return } k.look.copy(c)
+    if (this.cine) { const d = this.cine.look.clone().sub(this.cine.pos).normalize(), r = new THREE.Vector3(-d.z, 0, d.x).normalize(); k.pos.add(c.clone().sub(this.camPrev)); k.goal.copy(c).addScaledVector(d, 2.5).addScaledVector(r, 1.15).add(new THREE.Vector3(0, -.55, 0)); if (k.pos.distanceTo(c) > 9) k.warp(k.goal) }
+    else {
+      const d = p.dir; k.pos.addScaledVector(p.vel, dt * .85); let lead: [number, number, number] | null = null
+      if (p.inside) { while (this.leg < ROUTE.length - 1 && (Math.hypot(ROUTE[this.leg][0] - p.pos.x, ROUTE[this.leg][2] - p.pos.z) < 1.3 || ROUTE[this.leg][2] < p.pos.z - .4 && this.leg < 12)) this.leg++; const w = ROUTE[this.leg]; if (this.target && this.quiet) lead = [w[0] - p.pos.x, w[2] - p.pos.z, 2.8]; const dir = lead ?? [d.x - d.z * .28, d.z + d.x * .28, 1.9]; k.goal.copy(this.march(dir[0], dir[1], dir[2])) }
+      else { if (this.target && this.quiet) { const tx = this.target.x - p.pos.x, tz = this.target.z - p.pos.z, l = Math.hypot(tx, tz); if (l > 7) lead = [tx / l, tz / l, Math.min(l * .5, 5.5)] } if (lead) { const x = p.pos.x + lead[0] * lead[2] - lead[1] * .6, z = p.pos.z + lead[1] * lead[2] + lead[0] * .6; k.goal.set(x, Math.max(this.world.ground(x, z, p.pos.y + 1), p.pos.y - 1.5) + 1.9 + .25 * Math.sin(this.time * .9), z) } else { const f = Math.hypot(d.x, d.z) || 1, a = d.x / f, b = d.z / f, s = this.talking === 'khep' ? .55 : .95; k.goal.set(p.pos.x + a * 1.9 - b * s, c.y + clamp(d.y, -.5, .6) * 1.7 - .06, p.pos.z + b * 1.9 + a * s) } }
+      if (k.pos.distanceTo(p.pos) > 22) k.warp(k.goal.clone().add(new THREE.Vector3(0, 1.4, 0)))
+    }
+    this.camPrev.copy(c); const fl = p.inside ? p.pos.y - 3 : this.world.ground(k.pos.x, k.pos.z, k.pos.y); k.talking = this.talking === 'khep'; k.update(dt, p.inside, fl); this.wander += dt
+  }
+  /** Lieux qui enrichissent le carnet, hors du fil principal. */
+  private explore() {
+    if (this.busy || this.cine || !this.started || !this.khep.awake) return; const p = this.player, s = this.world.site.id, st = this.world.stop, has = (n: string) => this.save.notes.includes(n); const find = (n: string, l: keyof typeof lines) => { if (!has(n) && this.quiet) { this.discover(n); void this.say(l) } }
+    if (p.inside) { if (p.place === 'Chambre de la reine') find('reine', 'n_reine'); if (p.place === 'Chambre souterraine') find('fond', 'n_fond') } else if (s === 'gizeh') { if (this.near([330, 0, 432], 78) && (!st.past || st.year === -2500)) find('sphinx', 'n_sphinx'); if (st.past && st.works && p.pos.x > 440 && p.pos.y < -34) find('port', 'n_port') }
+  }
+  private ambiance() {
+    const p = this.player, w = this.world, a = this.audio; if (!a.ctx) return; const paused = this.ui.open === 'pause'; a.loop('vent', p.inside ? .03 : .27); a.loop('torche', p.inside ? .30 : 0); a.loop('chantier', !p.inside && w.works.key ? (w.works.key === 'fete' ? .18 : .42) : 0); a.loop('aile', this.khep.awake && !this.cine ? .05 : 0)
+    const s: Scene = this.scene ?? (p.inside ? 'profond' : w.works.key && w.works.key !== 'fete' ? 'chantier' : w.stop.past ? 'grandeur' : 'desert'); if (!paused) { a.music.set(s); a.music.update() }
+  }
+  step(raw: number) {
+    const pause = this.ui.open === 'pause', dt = pause ? 0 : Math.min(raw, .05), p = this.player, cam = this.view.camera; this.time += dt; if (!pause) { const f = this.frames; this.frames = []; f.forEach(r => r(dt)); this.waits = this.waits.filter(w => { if (w.f()) { w.r(); return false } return true }) }
+    G.uTime.value += dt; if (this.ctxPaused !== pause) { this.ctxPaused = pause; this.audio.pause(pause) }
+    p.frozen = !!this.ui.open || !!this.cine || !this.started || p.frozenBy
+    if (this.cine) { cam.position.copy(this.cine.pos); cam.lookAt(this.cine.look); cam.updateMatrixWorld(); p.hand.visible = false } else if (dt) p.update(dt); this.onFrame?.(dt)
+    if (p.place !== this.place && !this.cine) { this.place = p.place; if (p.inside) this.ui.where(p.place, `${Math.abs(Math.round(p.pos.y))} m ${p.pos.y < 0 ? 'sous' : 'au-dessus de'} la base`); else this.where() }
+    // actions à portée
+    this.current = null; if (!this.cine && !this.ui.open && !this.busy && this.started) { let b = 1e9; for (const a of this.acts) { const d = Math.hypot(a.p.x - p.pos.x, a.p.z - p.pos.z); if (d < a.r && d < b) { b = d; this.current = a } } } this.ui.act(this.current?.label ?? null)
+    if ((this.seek -= dt) < 0) { this.seek = .4; this.explore(); const l = this.trail[this.trail.length - 1], q = p.pos; if (!p.inside && (!l || Math.hypot(l[0] - q.x, l[1] - q.z) > 9)) { this.trail.push([q.x, q.z]); if (this.trail.length > 700) this.trail.shift() } }
+    this.guide(dt); this.eye = lerp(this.eye, 1, 1 - Math.exp(-dt * .9)); this.U.eye.value = this.eye; this.U.bars.value = lerp(this.U.bars.value, this.cine && this.started ? 1 : 0, 1 - Math.exp(-dt * 4))
+    const c = cam.position; this.dust.u.uC.value.copy(c); this.sheets.u.uC.value.copy(c); if (!p.inside) { this.sheets.u.uGr.value = this.world.terrain.height(c.x, c.z); this.sheets.u.uAmt.value = c.y - this.sheets.u.uGr.value > 20 ? 0 : 1 } this.lights(); this.beacon.update(dt, this.target && !p.inside && !this.cine && !this.busy ? this.beaconAt() : null, c); if (!p.inside) this.world.update(dt, cam); this.ambiance(); this.ui.show(this.started && !this.cine && !this.busy); this.ui.tick(dt, this.cine || this.busy || p.inside ? null : this.target, this.targetName); this.view.render(c, raw); this.input.flush()
+  }
+  private ctxPaused = false; private beaconAt() { const t = this.target!; return new THREE.Vector3(t.x, t.y - 1.3, t.z) }
+}

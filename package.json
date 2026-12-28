@@ -1,0 +1,41 @@
+{
+  "name": "pyramids",
+  "version": "1.0.0",
+  "description": "Jeu éducatif 3D : visiter les pyramides d'Égypte et remonter à leur construction",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/milardv/pyramids.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/milardv/pyramids/issues"
+  },
+  "homepage": "https://github.com/milardv/pyramids#readme",
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/im-fell-dw-pica": "^6.0.0",
+    "@fontsource/im-fell-dw-pica-sc": "^6.0.0",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/three": "^0.188.0",
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
