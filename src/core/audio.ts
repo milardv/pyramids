@@ -1,5 +1,6 @@
 import lines from '../story/lines.json'
 import { Music } from './music'
+import { lire } from './assets'
 
 const base = import.meta.env.BASE_URL + 'audio/'
 export type LineId = keyof typeof lines
@@ -20,7 +21,7 @@ export class Sound {
   }
   volumes() { if (!this.ctx) return; const t = this.ctx.currentTime; this.master.gain.setTargetAtTime(this.vol.tout, t, .05); this.voiceBus.gain.setTargetAtTime(this.vol.voix, t, .05); this.musicBus.gain.setTargetAtTime(this.vol.musique, t, .05) }
   load(k: string) {
-    let p = this.wait.get(k); if (!p) { p = fetch(base + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => this.ctx!.decodeAudioData(b)).then(b => { this.buf.set(k, b); return b }).catch(() => null); this.wait.set(k, p) } return p
+    let p = this.wait.get(k); if (!p) { p = lire(base + k + '.mp3').then(b => this.ctx!.decodeAudioData(b)).then(b => { this.buf.set(k, b); return b }).catch(() => null); this.wait.set(k, p) } return p
   }
   play(k: string, o: { gain?: number; rate?: number; at?: number; dur?: number; pan?: number } = {}) {
     if (!this.ctx) return; const b = this.buf.get('s/' + k); if (!b) { this.load('s/' + k); return } const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner(); s.buffer = b; s.playbackRate.value = o.rate ?? 1; g.gain.value = o.gain ?? 1; p.pan.value = o.pan ?? 0; s.connect(g).connect(p).connect(this.sfx); if (o.dur) { const t = this.ctx.currentTime; g.gain.setValueAtTime(o.gain ?? 1, t + o.dur * .7); g.gain.linearRampToValueAtTime(0, t + o.dur) } s.start(0, o.at ?? 0, o.dur)

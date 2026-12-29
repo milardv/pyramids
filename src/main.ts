@@ -8,8 +8,10 @@ import { G } from './core/shade'
 
 const Q = new URLSearchParams(location.search), sun = document.getElementById('soleil')!, veil = document.getElementById('load')!
 const tick = setInterval(() => sun.setAttribute('cy', String(165 - 92 * Math.min(1, loading.done / Math.max(12, loading.total)))), 80)
-await loadProps(); const g = new Game(document.getElementById('c') as HTMLCanvasElement); Object.assign(window, { game: g, G, THREE, STEPS })
-await g.load(); clearInterval(tick); sun.setAttribute('cy', '73')
+/** Réseau perdu pour de bon : le dire et proposer de recommencer, plutôt que d’attendre sans fin. */
+const panne = (e: unknown): never => { clearInterval(tick); const p = document.createElement('p'); p.className = 'panne'; p.setAttribute('role', 'alert'); p.innerHTML = 'Le chargement s’est interrompu. Vérifie ta connexion. <button class="plein">Réessayer</button>'; p.querySelector('button')!.onclick = () => location.reload(); veil.append(p); throw e }
+await loadProps().catch(panne); const g = new Game(document.getElementById('c') as HTMLCanvasElement); Object.assign(window, { game: g, G, THREE, STEPS })
+await g.load().catch(panne); clearInterval(tick); sun.setAttribute('cy', '73')
 // l'accueil : le soleil se couche entre les deux grandes pyramides, comme dans le signe « akhet »
 g.world.set('gizeh', g.stop('gizeh', 2026)); const dusk = { ...MOODS.crepuscule, az: 268.2, el: 6.2, exp: 1.0 }; applyMood(dusk, g.view); g.player.put(420, 165, Math.PI / 2); g.khep.group.visible = false
 g.cine = { pos: new THREE.Vector3(), look: new THREE.Vector3() }; const y0 = g.world.ground(520, 176, 1e9); let home = true

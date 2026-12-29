@@ -6,11 +6,16 @@ const base = import.meta.env.BASE_URL
 const manager = new THREE.LoadingManager()
 export const loading = { done: 0, total: 1, manager }
 manager.onProgress = (_u, d, t) => { loading.done = d; loading.total = t }
+/** Retente un téléchargement interrompu par une coupure du réseau. */
+export async function insister<T>(f: () => Promise<T>, essais = 5): Promise<T> {
+  for (let i = 1; ; i++) try { return await f() } catch (e) { if (i >= essais) throw e; await new Promise(r => setTimeout(r, 400 * 2 ** (i - 1))) }
+}
+export const lire = (url: string) => insister(async () => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.arrayBuffer() })
 const tl = new THREE.TextureLoader(manager)
 const gl = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder)
 
 function tex(file: string, color: boolean, flip = false) {
-  const t = tl.load(`${base}tex/${file}`)
+  const url = `${base}tex/${file}`, t = tl.load(url, undefined, undefined, () => void insister(() => new THREE.ImageLoader().loadAsync(url)).then(i => { t.image = i; t.needsUpdate = true }).catch(() => console.warn('Texture absente', file)))
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.flipY = flip
   t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
   return t
@@ -25,7 +30,7 @@ export const T = {
 }
 export type Model = Record<string, THREE.Object3D>
 export async function model(file: string) {
-  const g = await gl.loadAsync(`${base}models/${file}`)
+  const g = await insister(() => gl.loadAsync(`${base}models/${file}`))
   g.scene.updateMatrixWorld(true)
   g.scene.traverse(o => {
     const m = o as THREE.Mesh
@@ -34,7 +39,7 @@ export async function model(file: string) {
   return g.scene
 }
 export async function binary(name: string) {
-  const [meta, buf] = await Promise.all([fetch(`${base}models/${name}.json`).then(r => r.json()), fetch(`${base}models/${name}.bin`).then(r => r.arrayBuffer())])
+  const [meta, buf] = await Promise.all([lire(`${base}models/${name}.json`).then(b => JSON.parse(new TextDecoder().decode(b))), lire(`${base}models/${name}.bin`)])
   return { meta, buf }
 }
 export const ready = () => new Promise<void>(r => { if (loading.done >= loading.total && loading.total > 1) r(); else manager.onLoad = () => r() })
