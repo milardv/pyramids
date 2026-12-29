@@ -16,6 +16,7 @@ import { AMULETTES, CADEAUX, glyphe, type Amulette } from '../story/amulettes'
 import { COURSES } from '../story/courses'
 import { medaille, METAUX, type Bilan } from '../story/medailles'
 import { rejouer } from '../story/rejouer'
+const CREDITS = 'Voix et bruitages : elevenlabs.io · Textures : Poly Haven · Personnages : MakeHuman'
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '', parent?: Element) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; parent?.append(e); return e }
 export const year = (y: number) => y < 0 ? '−\u2009' + (-y) : String(y)
@@ -115,7 +116,7 @@ export class UI {
     const pick = <V,>(name: string, L: [V, string][], get: () => V, set: (v: V) => void) => { el('span', '', name, b); const s = el('div', 'choix', '', b); for (const [v, l] of L) { const x = el('button', '', l, s); x.setAttribute('aria-pressed', String(get() === v)); x.onclick = () => { set(v); this.g.applyOpt(); s.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', String(y === x))) } } }
     pick('Personnage', [[0, 'Explorateur'], [1, 'Exploratrice']], () => o.perso, v => { o.perso = v }); pick('Vue', [['epaule', 'Épaule'], ['recul', 'Recul'], ['yeux', 'Yeux']], () => o.vue, v => { o.vue = v as typeof o.vue }); pick('Sous-titres', [[true, 'Oui'], [false, 'Non']], () => o.subs, v => { o.subs = v })
   }
-  private drawPause() { const p = this.pause; p.innerHTML = '<h2>Halte</h2>'; const n = el('nav', '', '', p); const B = (t: string, f: () => void) => { el('button', '', t, n).onclick = f }; B('Reprendre', () => this.toggle(null)); if (this.g.stuckable) B('Khep, je suis coincé', () => { this.toggle(null); this.g.unstick() }); B('Retour à l’accueil', () => location.reload()); this.settings(p); el('p', '', 'Z Q S D ou flèches pour marcher, Maj pour courir, Espace pour sauter, C pour se baisser, F pour le souffle de Khep, V pour changer de vue, H pour appeler le char, molette pour s’éloigner, Entrée pour passer une réplique.', p).style.cssText = 'margin-top:26px;font:500 17px var(--util);opacity:.8' }
+  private drawPause() { const p = this.pause; p.innerHTML = '<h2>Halte</h2>'; const n = el('nav', '', '', p); const B = (t: string, f: () => void) => { el('button', '', t, n).onclick = f }; B('Reprendre', () => this.toggle(null)); if (this.g.stuckable) B('Khep, je suis coincé', () => { this.toggle(null); this.g.unstick() }); B('Retour à l’accueil', () => location.reload()); this.settings(p); el('p', '', 'Z Q S D ou flèches pour marcher, Maj pour courir, Espace pour sauter, C pour se baisser, F pour le souffle de Khep, V pour changer de vue, H pour appeler le char, molette pour s’éloigner, Entrée pour passer une réplique.', p).style.cssText = 'margin-top:26px;font:500 17px var(--util);opacity:.8'; el('p', 'credits', CREDITS, p) }
 
   // ---------- cadran solaire ----------
   private drawDial(reset = false) {
@@ -137,7 +138,7 @@ export class UI {
     void this.subT
   }
   title(resume: string | null, go: (fresh: boolean) => void) {
-    const t = el('div', 'titre fade', `<h1 class="ombre">Akhet</h1><p class="sst ombre">Le secret des pyramides</p>`, this.root), n = el('nav', 'ombre', '', t); const end = (f: boolean) => { t.classList.remove('on'); setTimeout(() => t.remove(), 700); go(f) }; if (resume) { const a = el('button', 'plein', 'Reprendre', n); a.onclick = () => end(false); el('span', '', resume, n).style.fontStyle = 'italic'; el('button', '', 'Tout recommencer', n).onclick = () => end(true) } else el('button', 'plein', 'Commencer l’expédition', n).onclick = () => end(true)
+    const t = el('div', 'titre fade', `<h1 class="ombre">Akhet</h1><p class="sst ombre">Le secret des pyramides</p>`, this.root), n = el('nav', 'ombre', '', t); const end = (f: boolean) => { t.classList.remove('on'); setTimeout(() => t.remove(), 700); go(f) }; el('p', 'credits', CREDITS, t); if (resume) { const a = el('button', 'plein', 'Reprendre', n); a.onclick = () => end(false); el('span', '', resume, n).style.fontStyle = 'italic'; el('button', '', 'Tout recommencer', n).onclick = () => end(true) } else el('button', 'plein', 'Commencer l’expédition', n).onclick = () => end(true)
     let s: HTMLElement | null = null; el('button', '', 'Réglages', n).onclick = () => { if (s) { s.remove(); s = null } else { s = el('div', '', '', t); this.settings(s) } }; requestAnimationFrame(() => t.classList.add('on')); (n.querySelector('.plein') as HTMLElement).focus({ preventScroll: true })
   }
   skipper(f: () => void) { const b = el('button', 'passer ombre', 'Passer<kbd>Espace</kbd>', this.root); b.onclick = f; return () => b.remove() }

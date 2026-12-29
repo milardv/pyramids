@@ -11,6 +11,10 @@ npm run dev
 
 Puis ouvrir http://localhost:5196. `npm run build` prépare la version publiable dans `dist/`.
 
+## Mise en ligne
+
+Chaque push sur `main` construit le jeu et le publie sur GitHub Pages (`.github/workflows/pages.yml`) : https://milardv.github.io/pyramids/. À activer une fois dans le dépôt : Settings → Pages → Source : GitHub Actions.
+
 ## Jouer
 
 | Action | Touche |
