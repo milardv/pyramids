@@ -20,4 +20,5 @@ let last = performance.now(); const dev = Q.has('dev'); const loop = (t: number)
 g.fast = Q.has('rapide'); if (Q.has('dev')) g.manual = Q.has('manuel'); g.step(.016); g.step(.016); requestAnimationFrame(t => { last = t; loop(t) }); void g.fade(0, 2.2); veil.classList.add('off'); setTimeout(() => veil.remove(), 1600)
 const begin = (from: string) => { g.audio.start(); g.input.lock(); home = false; g.onFrame = null; void (async () => { await g.fade(1, .8); g.cine = null; g.khep.group.visible = true; if (from === 'prologue') g.cine = { pos: new THREE.Vector3(330, 30, -300), look: new THREE.Vector3(0, 60, 0) }; await play(g, from) })() }
 const jump = Q.get('etape'); if (dev && jump) begin(jump); else g.ui.title(g.save.step !== 'prologue' ? stepName(g.save.step) : null, fresh => { if (fresh) g.reset(); begin(g.save.step) })
+sessionStorage.removeItem('essais')
 ;(window as any).ok = true
