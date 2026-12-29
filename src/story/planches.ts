@@ -1,6 +1,7 @@
 import type { Game } from '../game'
 import { debut, fin } from './jeux'
 import { clamp, lerp, smooth } from '../world/noise'
+import { selon } from './medailles'
 
 const ENCRE = '#1f130a', OCRE = '#a63a1c', NIL = '#1c6f6b', R = Math.PI / 180
 type X = CanvasRenderingContext2D
@@ -34,12 +35,12 @@ export async function rampe(g: Game) {
     if (long || rai) { rate = long && !(rai && Math.tan(th) > .2) ? 'longue' : 'raide'; vus.add(rate); if (rate === 'raide') { g.audio.play('halage', { gain: .8 }); for (let k = 0; k < 1;) { dt = await g.frame(); t += dt; k += dt / 1.1; dessin(.16 * Math.sin(Math.min(1, k) * 1.4)) } g.audio.play('pierre', { gain: .7 }); for (let c = 0; c < 1;) { dt = await g.frame(); t += dt; c += dt / .7; dessin(.16, c * c * 150) } g.audio.play('boum', { gain: .6 }); if (g.quiet) await g.say('r2') } else if (g.quiet) await g.say('r3'); m.oui(); continue }
     void g.say('r5'); for (let k = 0, u = 9; k < 1;) { dt = await g.frame(); t += dt; u += dt; if (u > 1.7) { u = 0; g.audio.play('halage', { gain: .6 }); g.audio.play('pierre', { gain: .25, at: .9, dur: 1.2 }) } k += dt / (g.fast ? .3 : 7); dessin(smooth(0, 1, k)); U.dit('Tirez !') } break
   }
-  g.audio.play('boum', { gain: .5 }); await g.until(() => g.quiet); U.fin(); await g.sceller('levage'); P.fin(); await fin(g, m)
+  g.audio.play('boum', { gain: .5 }); await g.until(() => g.quiet); U.fin(); await g.sceller('levage', { m: selon(essais, 2, 4), fait: `rampe trouvée en ${essais} essai${essais > 1 ? 's' : ''}`, or: 'deux essais au plus' }); P.fin(); await fin(g, m)
 }
 
 /** Sixième mystère : monter la pyramide de Snéfrou sans qu'elle s'ouvre. */
 export async function pente(g: Game) {
-  const m = debut(g), P = g.ui.planche(), U = g.ui.epreuve('pente'), x = P.x, SOL = 740, CX = 800, K = 4.15, B = 94.7; g.audio.play('papier', { gain: .5 }); void g.say('b1'); let t = 0, chutes = 0
+  const m = debut(g), P = g.ui.planche(), U = g.ui.epreuve('pente'), x = P.x, SOL = 740, CX = 800, K = 4.15, B = 94.7; g.audio.play('papier', { gain: .5 }); void g.say('b1'); let t = 0, chutes = 0, haut = 0; U.or('Pour l’or : 106 m, sans effondrement')
   for (;;) {
     let h = 0, d = B, th = 54.4, f = 0, dit = false, son = 0; const prof: [number, number][] = [[B, 0]], fis: { x: number; y: number; a: number; l: number }[] = []
     const dessin = (tr = 0, tombe = 0) => {
@@ -54,7 +55,7 @@ export async function pente(g: Game) {
       if ((son -= dt) < 0) { son = f > .35 ? 1.1 : .8; g.audio.play(f > .35 ? 'pierre' : 'dalle', { gain: .18 + f * .3, dur: .5, rate: f > .35 ? .7 : 1.2 }) } if (f > .42 && !dit) { dit = true; g.audio.hush(); void g.say('b2') } U.jauge(f, f > .4); U.dit(!libre ? 'Les premières assises sont posées à 54 degrés…' : f > .4 ? 'Ça craque ! <kbd>Q</kbd> pour adoucir la pente' : '<kbd>Q</kbd> plus doux, <kbd>D</kbd> plus raide : garde les fissures sous contrôle'); dessin(f > .4 ? f * 7 : 0); if (f >= 1) { perdu = true; break }
     }
     if (!perdu) prof.push([0, h]); if (perdu) { g.audio.play('boum', { gain: 1 }); for (let k = 0; k < 1;) { const dt = await g.frame(); t += dt; k += dt / .9; dessin(14 * (1 - k), smooth(0, 1, k)) } chutes++; await g.say('b4'); continue } if (h < 100) { dessin(); await g.say('b5'); continue }
-    g.audio.play('or', { gain: .6 }); void g.say('b3'); let k = 0; await g.until(() => { dessin(); mot(x, `${Math.round(h)} mètres. La vraie : 105.`, CX, 860, 34, NIL, 'center'); k++; return k > 40 && g.quiet }); break
+    haut = h; g.audio.play('or', { gain: .6 }); void g.say('b3'); let k = 0; await g.until(() => { dessin(); mot(x, `${Math.round(h)} mètres. La vraie : 105.`, CX, 860, 34, NIL, 'center'); k++; return k > 40 && g.quiet }); break
   }
-  U.fin(); await g.sceller('pente'); P.fin(); await fin(g, m)
+  U.fin(); await g.sceller('pente', { m: chutes ? selon(chutes, 0, 1) : selon(-haut, -106, -102), fait: `${Math.round(haut)} m de haut${chutes ? `, après ${chutes} effondrement${chutes > 1 ? 's' : ''}` : ', du premier coup'}`, or: '106 m, sans effondrement' }); P.fin(); await fin(g, m)
 }

@@ -1,6 +1,6 @@
 const MARCHE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
 /** Déplacements selon la position (ZQSD ou WASD), commandes selon la lettre gravée : le M d'un clavier français n'est pas à la place du M américain. */
-const touche = (e: KeyboardEvent) => !MARCHE.has(e.code) && /^[tmjvceh]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code
+const touche = (e: KeyboardEvent) => !MARCHE.has(e.code) && /^[tmjvcehf]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code
 /** Clavier, souris, manette, tactile. */
 export class Input {
   keys = new Set<string>(); dx = 0; dy = 0; private pressed = new Set<string>(); locked = false; enabled = true; wheel = 0; touch = { x: 0, y: 0, on: false }; isTouch = matchMedia('(pointer: coarse)').matches

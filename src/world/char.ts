@@ -35,7 +35,7 @@ const r90 = (d: THREE.Vector3, x: number, z: number) => Math.sign(x * -d.z + z *
 /** Char léger à deux chevaux, le véhicule terrestre le plus rapide de l'Égypte antique. */
 export class Char {
   group = new THREE.Group(); pos = new THREE.Vector3(); yaw = 0; v = 0; on = false; there = false; coming = false; steer = 0; private vy = 0; private body = new THREE.Group(); private wheels: THREE.Group[] = []; private sets: { m: THREE.InstancedMesh; part: string }[] = []; private ph = 0; private roll = 0; private pitch = 0; private lean = 0; private goal = new THREE.Vector3(); private face = 0; private t = 0; private odo = 0; private puff = 0; dust = new Sillage(); private tracks = new Ornieres(); private reins!: THREE.Mesh; private hy = [0, 0]; hands: [THREE.Vector3, THREE.Vector3] | null = null
-  onArrive = () => {}
+  onArrive = () => {}; /** Vigueur des chevaux. */ elan = 1
   constructor(readonly world: World) {}
   async load() {
     await loadParts('char.glb'); const poil = surface({ defines: { TINT: 1 }, frag: 'vec4 n=texture2D(uNoise,vUv*vec2(9.,2.)), k=texture2D(uNoise,vUv*.8); s.alb=mix(vTint.rgb*vTint.rgb,vec3(dot(vTint.rgb*vTint.rgb,vec3(.4,.4,.2))),.42)*vec3(1.35,1.12,.95)*(.78+.44*n.r)*(.85+.3*k.g); float w=smoothstep(.45,.75,vTint.b/max(vTint.r,.01)); s.rough=mix(.40,.85,w)+.14*(n.g-.5); s.trans=0.;' })
@@ -63,7 +63,7 @@ export class Char {
     this.t += dt; const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = Math.hypot(dx, dz); if (d < 1.3 || this.t > 5.5) { if (d > 2.5) this.put(this.goal.x, this.goal.z, this.face); this.coming = false; this.onArrive(); return } const a = Math.atan2(-dx, -dz), e = Math.atan2(Math.sin(a - this.yaw), Math.cos(a - this.yaw)); this.yaw += clamp(e, -dt * 2.6, dt * 2.6); this.v = lerp(this.v, clamp(d * 1.15, 1.5, 17) * Math.max(.25, Math.cos(e)), 1 - Math.exp(-dt * 4)); this.move(dt)
   }
   drive(dt: number, mx: number, my: number, run: boolean) {
-    const want = my > .05 ? (run ? 27 : 14.5) * my : my < -.05 ? (this.v > .5 ? 0 : -2.4) : 0, a = my < -.05 && this.v > .5 ? 19 : my > .05 ? (run ? 11 : 8) : 5; this.v += clamp(want - this.v, -a * dt, a * dt); this.steer = lerp(this.steer, mx, 1 - Math.exp(-dt * 5)); this.yaw -= this.steer * lerp(1.55, .66, smooth(0, 26, Math.abs(this.v))) * (this.v < -.2 ? -1 : 1) * dt; this.move(dt)
+    const want = my > .05 ? (run ? 27 * this.elan : 14.5) * my : my < -.05 ? (this.v > .5 ? 0 : -2.4) : 0, a = my < -.05 && this.v > .5 ? 19 : my > .05 ? (run ? 11 : 8) : 5; this.v += clamp(want - this.v, -a * dt, a * dt); this.steer = lerp(this.steer, mx, 1 - Math.exp(-dt * 5)); this.yaw -= this.steer * lerp(1.55, .66, smooth(0, 26, Math.abs(this.v))) * (this.v < -.2 ? -1 : 1) * dt; this.move(dt)
   }
   private move(dt: number) {
     const n = Math.max(1, Math.ceil(Math.abs(this.v) * dt / .45)), w = this.world, p = this.pos; for (let i = 0; i < n; i++) {

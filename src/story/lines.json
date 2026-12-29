@@ -17,7 +17,7 @@
  "m1": ["khep", "On raconte que le calife al-Mamoun a fait percer ce trou au neuvième siècle. Il cherchait un trésor. Prends la torche, et reste près de moi."],
  "i1": ["khep", "Regarde ces blocs de granite. Des bouchons, lâchés d’en haut pour fermer le passage à jamais. Les hommes du calife ont creusé tout autour."],
  "i2": ["khep", "Baisse la tête. Un mètre vingt de haut, presque quarante mètres de long, et ça grimpe. Respire."],
- "i3": ["khep", "Attends. Laisse-moi allumer."],
+ "i3": ["khep", "Il fait noir, hein ? J’ai mieux qu’une torche. Touche F : je souffle ma lumière devant toi."],
  "i4": ["khep", "La Grande Galerie. Quarante-sept mètres de long, plus de huit mètres de haut. Chaque rang de pierre avance un peu sur celui du dessous, et rien n’a bougé."],
  "i5": ["khep", "Ce couloir bas mène à la chambre de la reine. Aucune reine n’y a jamais dormi : le nom est faux, mais il est resté."],
  "i6": ["khep", "La chambre du roi. Tout est en granite d’Assouan, descendu par le Nil sur plus de huit cents kilomètres. Au-dessus de toi, neuf dalles : quatre cents tonnes."],
@@ -81,5 +81,12 @@
  "n_belzoni": ["khep", "La chambre de Khéphren. Et ce graffiti géant ? Belzoni, un ancien hercule de foire, tout fier d’être entré le premier, en 1818. Raté : des pilleurs étaient passés des siècles avant lui."],
  "n_rouge": ["khep", "La pyramide rouge. Lève la tête : onze rangs de pierre qui se rapprochent, sans une goutte de mortier pour les tenir. C’est ici qu’on a répété la Grande Galerie."],
  "n_port": ["khep", "Eh oui, un port, au pied des pyramides ! Le Nil passait tout près. Sans lui, pas de pierre, pas de pain, pas de pyramide."],
-  "n_ecriteau": ["khep", "Oh, un écriteau ! C’est moi qui les ai accrochés. Approche-toi et lis : mes dessins bougent !"]
+  "n_ecriteau": ["khep", "Oh, un écriteau ! C’est moi qui les ai accrochés. Approche-toi et lis : mes dessins bougent !"],
+ "n_amulette": ["khep", "Une amulette ! Il y en a douze, cachées sur les trois sites, et pas toutes à la même époque. Mon souffle les fait briller. Rapporte-m’en quatre, et je te fais un cadeau."],
+ "n_cadeau": ["khep", "Regarde tout ce que tu as ramassé ! Tiens, c’est pour toi."],
+ "n_grimpe": ["khep", "Tu veux grimper ? D’accord, une pierre après l’autre. En vrai, c’est interdit. Alors on fait ça sans bruit."],
+ "n_lisse": ["khep", "Trop lisse ! Le calcaire poli ne laisse aucune prise. Ici, on ne grimpe pas."],
+ "n_sommet": ["khep", "Le sommet ! Respire, regarde. Et maintenant… saute. Je te tiens. Je porte bien le soleil, je peux te porter toi."],
+ "n_vol": ["khep", "On vole ! Regarde où tu veux aller, je m’occupe du reste."],
+ "n_course": ["khep", "Une course ? Passe sous les arches, dans l’ordre. Et lâche les rênes : les chevaux n’attendent que ça."]
 }

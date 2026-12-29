@@ -26,6 +26,9 @@ export const G = {
   uLightB: { value: 6 },
   uSpot: { value: new THREE.Vector4(0, 0, -1, .5) },
   uNoise: { value: null as THREE.Texture | null },
+  /** Souffle de Khep : centre, rayon, puis force. */
+  uOnde: { value: new THREE.Vector4() },
+  uOndeK: { value: 0 },
 }
 
 export const COMMON = /* glsl */ `
@@ -39,7 +42,7 @@ float sq(float x){ return x*x; }
 export const LIGHTING = /* glsl */ `
 uniform sampler2DShadow uShadow; uniform mat4 uShadowM; uniform vec4 uShadowP, uSpot;
 uniform vec4 uPyrA[8], uPyrB[8]; uniform int uPyrN;
-uniform vec4 uLightP[6]; uniform vec3 uLightC[6]; uniform int uLightN, uLightB;
+uniform vec4 uLightP[6], uOnde; uniform vec3 uLightC[6]; uniform int uLightN, uLightB; uniform float uOndeK;
 
 float mapShadow(vec3 P, vec3 N){
   if(uShadowP.y<.5) return 1.;
@@ -100,6 +103,7 @@ vec3 lightSurf(Surf s, vec3 P, vec3 gN, float cloud){
     if(i==0&&uInside>.5) at*=mix(.18,1.,mapShadow(P,gN))*mix(.35,1.,smoothstep(uSpot.w-.45,uSpot.w+.2,dot(-l,uSpot.xyz)));
     vec3 H=normalize(l+V); c+=(dif*nl+F*D_V(nl,nv,max(dot(s.N,H),0.),max(s.rough,.12))*nl)*uLightC[i]*at*mix(.45,1.,s.ao);
   }
+  if(uOndeK>0.){ float q=length(P-uOnde.xyz)-uOnde.w; if(q<4.) c+=vec3(2.6,1.35,.35)*uOndeK*(exp(-q*q*mix(.5,4.,uInside))+.10*exp(min(q,0.)*mix(.12,.5,uInside)))*(.35+s.ao*.65); }
   return c;
 }
 `

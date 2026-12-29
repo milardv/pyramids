@@ -45,6 +45,8 @@ export class Hero {
   }
   pick(k: number) { this.kind = k ? 1 : 0; this.bodies.forEach((b, i) => { if (b) b.visible = i === this.kind }) }
   get facingYaw() { return this.facing }
+  /** Oriente le corps sans à-coup. */
+  vise(a: number) { this.cap = a } private cap: number | null = null
   snap(face: number) { this.facing = face; this.wasAir = false; this.landT = 0 }
   update(dt: number, g: Gait) {
     const m = this.metas[this.kind], w = this.w, sp = g.speed; if (!m || !dt) { this.place(g); return }
@@ -53,7 +55,7 @@ export class Hero {
     if (this.act) goal[this.act] = 1; else if (g.air) { goal.jump = g.vy > 0 ? 1 : .15; goal.fall = g.vy > 0 ? 0 : .85; const k = 1 - c * .8; goal.jump *= k; goal.fall *= k; goal.crouch = 1 - k } else { const l = this.landT > 0 ? Math.min(1, this.landT * 6) * (1 - mv * .55) * up : 0; goal.land = l; const r = 1 - l; goal.idle = r * up * (1 - mv); goal.walk = r * up * mv * (1 - run); goal.run = r * up * mv * run; goal.crouch = r * c * (1 - mv); goal.creep = r * c * mv }
     const k = 1 - Math.exp(-dt * (g.air ? 14 : 10)); let sum = 0; for (const n of NAMES) { w[n] += (goal[n] - w[n]) * k; if (w[n] < .002) w[n] = 0; sum += w[n] } this.torchW += (g.torch - this.torchW) * (1 - Math.exp(-dt * 6))
     const stride = lerp(lerp(1.42, 2.5, run), .92, c); this.ph = (this.ph + (this.act ? dt * this.actRate / 1.5 : Math.min(2.1, sp / stride) * dt)) % 1; this.rest = (this.rest + dt / 4.2) % 1
-    const da = Math.atan2(Math.sin(g.face - this.facing), Math.cos(g.face - this.facing)); this.facing += da * (1 - Math.exp(-dt * 11)); this.lean.value = lerp(this.lean.value, g.air ? 0 : clamp(g.slope, -.75, .75), 1 - Math.exp(-dt * 8))
+    const F0 = this.cap ?? g.face; this.cap = null; const da = Math.atan2(Math.sin(F0 - this.facing), Math.cos(F0 - this.facing)); this.facing += da * (1 - Math.exp(-dt * 11)); this.lean.value = lerp(this.lean.value, g.air ? 0 : clamp(g.slope, -.75, .75), 1 - Math.exp(-dt * 8))
     // mélange des poses
     const B = this.bones, src = this.mats[this.kind], F = m.frames, S = m.bones * 12; B.fill(0)
     for (const n of NAMES) { const wn = w[n] / sum; if (!wn) continue; const cyc = n === 'walk' || n === 'run' || n === 'creep' || n === 'haul', f = (cyc ? this.ph : this.rest) * F, f0 = Math.floor(f) % F, f1 = (f0 + 1) % F, fr = f - Math.floor(f); for (const tr of [0, 1]) { const tw = wn * (tr ? this.torchW : 1 - this.torchW); if (tw < .002) continue; const st = m.clips[NAMES.indexOf(n) * 2 + tr].start, a = (st + f0) * S, b = (st + f1) * S, wa = tw * (1 - fr), wb = tw * fr; for (let i = 0; i < S; i++) B[i] += src[a + i] * wa + src[b + i] * wb } }

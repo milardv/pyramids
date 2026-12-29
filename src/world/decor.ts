@@ -98,6 +98,8 @@ export class Decor {
     let h = -1e9; if (!this.cur) return h; for (const f of this.cur.floors) { const dx = f.b[0] - f.a[0], dz = f.b[2] - f.a[2], u = clamp(((x - f.a[0]) * dx + (z - f.a[2]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - f.a[0] - dx * u, z - f.a[2] - dz * u) > f.r) continue; const v = lerp(f.a[1], f.b[1], u); if (v < y + .75) h = Math.max(h, v) }
     for (const b of this.cur.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y1 - .5 && y < 1e8) h = Math.max(h, b.y1); return h
   }
+  /** Dessus d'un bloc à portée de bras au-dessus de `y`. */
+  rebord(x: number, z: number, y: number): number | null { let h: number | null = null; if (this.cur) for (const b of this.cur.boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 - y > .5 && b.y1 - y < 2.3 && b.y0 < y + 1) h = Math.max(h ?? -1e9, b.y1); return h }
   collide(p: THREE.Vector3, r: number) { if (!this.cur) return; for (const b of this.cur.boxes) { if (p.y > b.y1 - .5 || p.y < b.y0) continue; const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, ox = (b.x1 - b.x0) / 2 + r - Math.abs(p.x - cx), oz = (b.z1 - b.z0) / 2 + r - Math.abs(p.z - cz); if (ox > 0 && oz > 0) { if (ox < oz) p.x += Math.sign(p.x - cx || 1) * ox; else p.z += Math.sign(p.z - cz || 1) * oz } } }
   update(_dt: number, _c: THREE.PerspectiveCamera) { void G }
 }

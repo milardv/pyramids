@@ -18,11 +18,15 @@ Puis ouvrir http://localhost:5196. `npm run build` prépare la version publiable
 | Marcher, courir | Z Q S D ou flèches, Maj |
 | Regarder | Souris |
 | Sauter, se baisser | Espace, C |
+| Escalader une pyramide, se hisser sur un rebord | Espace face à la pierre, puis Z et S, C pour s’élancer |
+| Planer avec Khep | Espace en l’air, après un premier sommet |
+| Souffle de Khep, qui révèle les amulettes | F |
 | Changer de vue (épaule, recul, yeux) | V, molette pour s’éloigner |
 | Agir, lire un écriteau | E |
 | Appeler le char, y monter, en descendre | H (Maj pour le galop) |
 | Cadran du temps, carte, carnet | T, M, J (dévoilés au fil de l’histoire) |
 | Passer une réplique | Entrée |
+| Accélérer un film ou un voyage | Espace maintenu |
 | Pause et réglages | Échap |
 
 Le personnage (explorateur ou exploratrice) se choisit dans les réglages. Manette et écran tactile sont prévus, mais pas encore testés sur de vrais appareils. La progression est enregistrée dans le navigateur.
@@ -47,6 +51,19 @@ Chaque question se résout avec les mains. Un sceau s’ajoute au carnet, avec c
 | Qui a eu l’idée ? | Empiler les étages de Djéser |
 | Jusqu’où peut-on pencher ? | Choisir la pente avant que le sol ne cède |
 | De quelle couleur était le Sphinx ? | Le repeindre, pot par pot |
+
+## Exploits
+- **Amulettes** : douze, sur les trois sites, dehors, dedans et au sommet. Certaines n’existent qu’à une époque. Le carnet donne un indice pour chacune. Quatre, huit et douze amulettes donnent les Sandales de vent, le Bond de gazelle et les Chevaux du soleil.
+- **Médailles** : chaque épreuve est notée cuivre, argent ou or. Une fois l’histoire finie, elles se rejouent depuis la page « Les sept mystères » du carnet.
+- **Courses de char** : une par site, aujourd’hui, au départ d’une arche turquoise.
+
+| Course | Site | Or | Argent |
+| --- | --- | --- | --- |
+| Le tour des rois | Gizeh | 82 s | 100 s |
+| L’escalier du ciel | Saqqarah | 38 s | 50 s |
+| La route de Snéfrou | Dahchour | 78 s | 98 s |
+
+Le calcaire poli ne se grimpe pas : ni les pyramides neuves, ni la coiffe de Khéphren. Djéser est trop friable. Escalader les vraies pyramides est interdit.
 
 ## Les écriteaux
 
