@@ -2,6 +2,8 @@
 
 État au 29 décembre 2026 : jeu jouable du prologue à l’exploration libre, personnage visible, trois pyramides visitables, sept mystères à résoudre, 31 écriteaux à lire, 12 amulettes, 3 courses, médailles, escalade et vol plané, char, Sphinx actuel et peint.
 
+En ligne : https://milardv.github.io/pyramids/, mis à jour à chaque push sur `main`.
+
 ## Vérifié
 - Histoire complète enchaînée automatiquement, sans erreur.
 - Marche réelle avec collisions, aller et retour : Khéops, Khéphren et pyramide rouge, de l’escalier extérieur à la dernière chambre ; rampe du chantier.
