@@ -20,14 +20,18 @@ function tex(file: string, color: boolean, flip = false) {
   t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace
   return t
 }
+/** Demi-voûte photographiée : jamais réduite, donc sans niveaux de détail. */
+function voute(file: string) { const t = tex(file, false); t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return t }
 export type Set2 = { map: THREE.Texture; nrm: THREE.Texture }
 const pair = (n: string): Set2 => ({ map: tex(n + '.webp', true), nrm: tex(n + '_n.webp', false) })
 
 export const T = {
   limestone: pair('limestone'), sand: pair('sand'), gravel: pair('gravel'), wood: pair('wood'), bark: pair('bark'),
   mud: pair('mud'), linen: pair('linen'), thatch: pair('thatch'), granite: pair('granite'),
+  cielJour: voute('ciel_jour.webp'), cielSoir: voute('ciel_soir.webp'),
   ripple: tex('ripple_n.webp', false), noise: tex('noise.png', false), skin: tex('skin.webp', true, true), skinF: tex('skin_f.webp', true, true), skinGltf: tex('skin.webp', true, false),
 }
+T.noise.anisotropy = 1; T.ripple.anisotropy = 2
 export type Model = Record<string, THREE.Object3D>
 export async function model(file: string) {
   const g = await insister(() => gl.loadAsync(`${base}models/${file}`))

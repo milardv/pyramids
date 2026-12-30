@@ -21,12 +21,12 @@ const BLOCK = (hi: boolean) => `
   u=uv2; tn=vec4(sd,dm,abs(n0.y)); vFace=normalize(o+vec3(0.,uSlope,0.));`
 const BLOCK_FRAG = `
   float sd=vTint.x; vec2 dm=vTint.yz; float top=step(.5,vTint.w); vec2 q=vUv; float D=length(vP-cameraPosition); float nk=1.-smoothstep(70.,240.,D);
-  vec2 tq=q*.42+vec2(hash1(sd*3.1),hash1(sd*7.7)); vec3 t=texture2D(map,tq).rgb; vec4 b=texture2D(nrm,tq); vec4 nz=texture2D(uNoise,vP.xz*.013+vP.y*.021); vec4 fn=texture2D(uNoise,q*.31+sd);
+  vec2 tq=q*.42+vec2(hash1(sd*3.1),hash1(sd*7.7)); vec4 t4=texture2D(map,tq); vec3 t=t4.rgb; vec4 b=texture2D(nrm,tq); vec4 nz=texture2D(uNoise,vP.xz*.013+vP.y*.021); vec4 fn=texture2D(uNoise,q*.31+sd);
   float lum=dot(t,vec3(.3,.6,.1)); float r=hash1(sd*23.7), r4=hash1(sd*61.); vec3 base=mix(vec3(lum),t,.42)*uTint*1.22; base*=.80+.34*r; base=mix(base,base*vec3(.92,.96,1.04),step(.7,r4)*.7); base*=.82+.36*nz.r; base*=.88+.24*fn.g;
   vec2 e2=min(q,dm-q); float w=mix(.045,.10+.10*fn.r,uAge); vec2 bv=vec2(q.x<w?-(1.-q.x/w):q.x>dm.x-w?1.-(dm.x-q.x)/w:0., q.y<w?-(1.-q.y/w):q.y>dm.y-w?1.-(dm.y-q.y)/w:0.);
-  float ed=min(e2.x,e2.y); float jt=smoothstep(0.,mix(.02,.05,uAge),ed); s.N=bump(N,vUv,clamp(bv*vec2(.75,.6)*nk+(b.xy*2.-1.)*1.05*nk,-.9,.9)); s.N=normalize(mix(vFace,s.N,nk*.92+.08));
+  float ed=min(e2.x,e2.y); float jt=smoothstep(0.,mix(.02,.05,uAge),ed); vec2 cz=D<26.?ciseau(q,sd)*mix(.55,.16,uAge)*(1.-smoothstep(12.,26.,D))*jt:vec2(0.); s.N=bump(N,vUv,clamp(bv*vec2(.75,.6)*nk+(b.xy*2.-1.)*1.05*nk+cz,-.9,.9)); s.N=normalize(mix(vFace,s.N,nk*.92+.08));
   float ao=mix(.42,1.,jt); ao*=top>.5?mix(1.,.45,smoothstep(.15,.95,q.y/max(dm.y,.1))):mix(.55,1.,smoothstep(0.,.45,q.y));
-  s.ao=mix(.80,ao,nk); base*=mix(.93,mix(.62,1.,jt),nk);
+  s.ao=mix(.80,ao*mix(1.,t4.a,.75),nk); base*=mix(.93,mix(.62,1.,jt),nk);
   float dust=top*uAge*smoothstep(.30,.62,fn.r+.35*smoothstep(.1,.9,q.y/dm.y)); base=mix(base,vec3(.70,.50,.30),dust*.75); s.N=normalize(mix(s.N,N,dust*.6));
   s.alb=base; s.rough=clamp(b.z*1.05,.5,1.);`
 

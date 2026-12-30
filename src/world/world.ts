@@ -3,7 +3,7 @@ import { G } from '../core/shade'
 import { T } from '../core/assets'
 import type { View } from '../core/view'
 import { Terrain } from './terrain'
-import { makeSky, MOODS, applyMood, currentMood, mixMood, type Mood } from './sky'
+import { makeSky, ciel, epoque, MOODS, applyMood, currentMood, mixMood, type Mood } from './sky'
 import { SITES, stateOf, type Site, type SiteId, type Stop, type PyrState } from './sites'
 import { Pyramid } from './pyramid'
 import { Crowd } from './crowd'
@@ -18,14 +18,14 @@ export class World {
   private all = new Map<SiteId, Pyramid[]>(); outdoor = new THREE.Group()
   constructor(readonly view: View) {
     G.uNoise.value = T.noise; this.works = new Works(this); this.decor = new Decor(this)
-    this.outdoor.add(this.terrain.mesh, this.sky, this.crowd.group, this.works.group, this.decor.group); view.scene.add(this.outdoor)
+    this.outdoor.add(this.terrain.mesh, this.sky, this.crowd.group, this.works.group, this.decor.group); view.scene.add(this.outdoor); view.avant = () => ciel.capter(view.renderer, this.sky)
   }
   build(id: SiteId) { let l = this.all.get(id); if (!l) { l = SITES[id].pyramids.map(p => new Pyramid(p)); this.all.set(id, l) } return l }
   /** Installe un site à une époque, sans transition. */
   set(id: SiteId, stop: Stop, mood?: Mood) {
     const change = this.site.id !== id || !this.pyramids.length; const site = this.site = SITES[id]
     if (change) { this.pyramids.forEach(p => this.outdoor.remove(p.group)); this.pyramids = this.build(id); this.pyramids.forEach(p => this.outdoor.add(p.group)) }
-    this.stop = stop; this.terrain.set(site, stop.past); this.pyramids.forEach(p => p.set(stateOf(p.spec, stop))); applyMood(mood ?? MOODS[stop.mood], this.view); this.shadows(); this.decor.set(site, stop); this.works.set(site, stop)
+    this.stop = stop; epoque.value = stop.past ? 1 : 0; this.terrain.set(site, stop.past); this.pyramids.forEach(p => p.set(stateOf(p.spec, stop))); applyMood(mood ?? MOODS[stop.mood], this.view); this.shadows(); this.decor.set(site, stop); this.works.set(site, stop)
   }
   shadows() {
     let n = 0; for (const p of this.pyramids) { if (p.state.level < 1 || n >= 8) continue; const s = p.spec, bas = s.shadow && p.state.level < 11, h = bas ? { half: s.halfZ, H: s.halfZ * 3.4 } : s.shadow?.[0] ?? { half: s.halfX, H: s.H }; G.uPyrA.value[n].set(s.x, s.y, s.z, h.half - 1.4); G.uPyrB.value[n].set(h.H / h.half, p.state.level, 0, 0); n++ } G.uPyrN.value = n
@@ -37,7 +37,7 @@ export class World {
     while (t < 1) {
       t = Math.min(1, t + (await step()) / secs); const e = smooth(0, 1, t); const m = mixMood(ma, mb, e); const w = Math.sin(Math.PI * smooth(.04, .96, t))
       m.az = lerp(ma.az, mb.az + 360 * turns, e); const day = Math.sin((m.az - 90) * Math.PI / 180 * 1 + Math.PI / 2); m.el = lerp(m.el, 6 + 40 * Math.abs(Math.cos((m.az - 180) * Math.PI / 360)), w); m.cloud = lerp(m.cloud, .9, w); m.sun = m.sun.map(v => v * lerp(1, .55 + .45 * Math.abs(day), w)) as Mood['sun']
-      applyMood(m, this.view); if (from.past !== to.past) this.terrain.blend(this.site, to.past, e)
+      epoque.value = lerp(from.past ? 1 : 0, to.past ? 1 : 0, e); applyMood(m, this.view); if (from.past !== to.past) this.terrain.blend(this.site, to.past, e)
       this.pyramids.forEach((p, i) => { const A = a[i], B = b[i], g = smooth(.08, .92, t); const s: PyrState = { level: lerp(A.level, B.level, g), cased: [lerp(A.cased[0], B.cased[0], g), lerp(A.cased[1], B.cased[1], g)], age: lerp(A.age, B.age, g) }; if (A.age !== B.age) { const thr = g < .5; s.cased = thr ? [...A.cased] as [number, number] : [...B.cased] as [number, number]; s.level = thr ? lerp(A.level, 0, smooth(0, .5, g)) : lerp(0, B.level, smooth(.5, 1, g)); s.cased = [thr ? A.cased[0] : B.cased[0], Math.min(thr ? A.cased[1] : B.cased[1], s.level)] } p.set(s) })
       this.shadows(); tick(t)
     }

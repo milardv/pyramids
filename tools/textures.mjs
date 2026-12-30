@@ -1,5 +1,5 @@
 // Télécharge les matières CC0 de Poly Haven et les range pour le jeu :
-//   <nom>.webp   couleur
+//   <nom>.webp   couleur + occlusion ambiante (alpha)
 //   <nom>_n.webp normale XY (rouge, vert) + rugosité (bleu)
 // Fabrique aussi les textures calculées : bruit, rides de sable, granite.
 import { mkdir, writeFile, access } from 'node:fs/promises'
@@ -33,11 +33,14 @@ async function grab(url, file) {
 await Promise.all(Object.entries(SETS).map(async ([name, [id, size]]) => {
   const files = await (await fetch('https://api.polyhaven.com/files/' + id, agent)).json()
   const pick = (...keys) => { for (const k of keys) if (files[k]?.['1k']?.jpg) return files[k]['1k'].jpg.url }
-  const d = RAW + name + '_d.jpg', n = RAW + name + '_n.jpg', r = RAW + name + '_r.jpg'
+  const d = RAW + name + '_d.jpg', n = RAW + name + '_n.jpg', r = RAW + name + '_r.jpg', a = RAW + name + '_a.jpg'
   await grab(pick('Diffuse', 'diffuse', 'col', 'col_1', 'coll1'), d)
   await grab(pick('nor_gl'), n)
   await grab(pick('Rough', 'rough'), r)
-  await sharp(d).resize(size, size).webp({ quality: 86 }).toFile(OUT + name + '.webp')
+  await grab(pick('AO', 'ao'), a)
+  const ab = await sharp(a).resize(size, size).greyscale().normalise({ lower: 0, upper: 96 }).raw().toBuffer(), cb = await sharp(d).resize(size, size).removeAlpha().raw().toBuffer(), ca = Buffer.alloc(size * size * 4), na = ab.length / (size * size)
+  for (let i = 0; i < size * size; i++) { cb.copy(ca, i * 4, i * 3, i * 3 + 3); ca[i * 4 + 3] = Math.max(48, ab[i * na]) }
+  await sharp(ca, { raw: { width: size, height: size, channels: 4 } }).webp({ quality: 86, alphaQuality: 55 }).toFile(OUT + name + '.webp')
   const nb = await sharp(n).resize(size, size).removeAlpha().raw().toBuffer()
   const rb = await sharp(r).resize(size, size).greyscale().raw().toBuffer()
   for (let i = 0; i < size * size; i++) nb[i * 3 + 2] = rb[i * (rb.length / (size * size))]

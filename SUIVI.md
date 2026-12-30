@@ -16,7 +16,7 @@ En ligne : https://milardv.github.io/pyramids/, mis à jour à chaque push sur `
 - Les sept épreuves rejouées depuis le carnet, avec médaille et retour au jeu.
 - Personnage : trois vues, marche, course, saut, accroupi, torche, traction du bloc.
 - Rendus des intérieurs comparés côte à côte avec des photos de Wikimedia Commons.
-- Environ 60 images/s en 1920 × 1080 sur Intel Iris Xe (Chrome, qualité équilibrée), avec une finesse réduite par moments au pied de Khéops.
+- 50 à 60 images/s en 1920 × 1080 sur Intel Iris Xe et sur batterie (Chrome, qualité équilibrée) ; reflets, pénombre et lumière volumétrique se coupent par moments.
 - Version compilée : démarrage, sauvegarde, reprise.
 
 ## Pas encore vérifié
@@ -27,6 +27,7 @@ En ligne : https://milardv.github.io/pyramids/, mis à jour à chaque push sur `
 - Manette, téléphone (dont les boutons Sauter et Se baisser), Firefox et Safari.
 
 ## Pistes
+- Qualité élevée : à juger sur une vraie carte graphique.
 - Moments de danger ou de fuite dans les galeries.
 - Entrer dans la rhomboïdale, Mykérinos et la pyramide de Djéser (extérieur seulement).
 - Varier les visages et les vêtements des ouvriers, ajouter des femmes et des enfants dans les campements.

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { World } from './world'
 import type { Site, Stop } from './sites'
-import { surface, casts, G } from '../core/shade'
+import { surface, casts, G, MIROIR } from '../core/shade'
 import { T } from '../core/assets'
 import { scatter, type Place } from './props'
 import { byName, textured } from './materials'
@@ -53,6 +53,7 @@ export class Decor {
       // escalier de pierre vers l'entrée haute de Khéphren
       { const k = 44, l: any[] = []; for (let i = 0; i < k; i++) { const t = i / (k - 1); l.push({ x: lerp(-342.4, -323.1, t), y: lerp(9.9, 21.5, t) - 1.9, z: lerp(244.3, 253.4, t) }) } this.inst(box(.56, 1.92, 1.6), WORN, l); this.inst(box(4.4, 4.2, 4.4), WORN, [{ x: -321.4, y: 17.32, z: 254.0 }]); this.inst(box(.05, .95, .05), byName('copper'), l.filter((_, i) => i % 4 === 0).map(s => ({ ...s, y: s.y + 1.9, z: s.z - .74 }))); c.floors.push({ a: [-343.2, 10, 244], b: [-323.1, 21.53, 253.4], r: .85 }, { a: [-323.4, 21.53, 253.4], b: [-320.2, 21.53, 253.4], r: 1.3 }, { a: [-321.6, 21.54, 253.2], b: [-321.6, 21.54, 259], r: 1.0 }) }
     }
+    if (now || era >= 2) this.basalte(now)
     if (now || era === 3) { buildSphinx({ h: (x, z) => this.h(x, z), add: o => this.add(o), solid: (...a) => this.solid(...a) }, now, WHITE)
       // chaussée de Khéphren
       const cs: any[] = []; for (let i = 0; i < 62; i++) { const u = i / 61, x = lerp(-205, 379, u), z = lerp(356, 487, u); cs.push({ x, y: this.h(x, z) - .9, z, yaw: -.221, s: [10.2, now ? .95 : 1.1, 5] }); if (!now) for (const s of [-1, 1]) cs.push({ x: x - .22 * s * 2.6, y: this.h(x, z) - .2, z: z + s * 2.6, yaw: -.221, s: [10.2, 3.2, .8] }) } this.inst(box(1, 1, 1), now ? WORN : WHITE, cs) }
@@ -67,9 +68,23 @@ export class Decor {
     for (let i = 0; i < 2600; i++) { let x: number, z: number; if (R() < .72) { x = 640 + Math.pow(R(), 1.3) * 2300; z = -1500 + R() * 3300 } else { x = -500 + R() * 1500; z = -480 - R() * 1500 } if (x < 780 && Math.abs(z - 250) < 260 && R() < .6) continue; const hh = 9 + Math.pow(R(), 2.6) * 38 + smooth(700, 2200, x) * R() * 22; L.push({ x, y: -42, z, yaw: Math.round(R() * 3) * .06, s: [10 + R() * 14, hh, 10 + R() * 14] }) }
     this.inst(box(1, 1, 1), m, L, false); const mi: any[] = []; for (let i = 0; i < 16; i++) mi.push({ x: 720 + R() * 1200, y: -42, z: -1100 + R() * 2400, s: [2.6, 46 + R() * 22, 2.6] }); this.inst(box(1, 1, 1, .0), WORN, mi, false)
   }
+  /** Dallage de basalte du temple haut de Khéops : poli comme un miroir à l'époque, usé et troué aujourd'hui. */
+  private basalte(now: boolean) {
+    const X = 136, Z = 0, W = 28, D = 42; let y = -1e9; for (let i = 0; i <= 14; i++) for (let j = 0; j <= 21; j++) y = Math.max(y, this.h(X + (i / 14 - .5) * W, Z + (j / 21 - .5) * D)); y += .05
+    const m = surface({ defines: now ? { USE: 1 } : {}, uniforms: { map: { value: T.granite.map }, nrm: { value: T.granite.nrm } }, fragHead: 'uniform sampler2D map, nrm;' + MIROIR, frag: `
+      vec2 q=vP.xz; vec4 n=texture2D(uNoise,q*.055), n2=texture2D(uNoise,q*.31); vec2 z=q+(n.gb-.5)*.26; float r=floor(z.y/1.05), l=.8+.75*hash1(r*3.7), x=z.x+hash1(r)*5., c=floor(x/l); vec2 f=vec2(fract(x/l)*l,fract(z.y/1.05)*1.05), e=min(f,vec2(l,1.05)-f); float D=length(vP-cameraPosition), h=hash1(c*5.1+r*13.), j=mix(smoothstep(.004,.016+D*.0012,min(e.x,e.y)),.93,smoothstep(8.,26.,D)); // les joints se fondent avant de scintiller
+      vec4 b=texture2D(nrm,q*1.3+h); float g=dot(texture2D(map,q*1.3+h).rgb,vec3(.33)); s.alb=vec3(.050,.053,.058)*(.55+1.1*g)*(.75+.5*h); vec2 dn=(b.xy*2.-1.)*.05+(vec2(h,hash1(h*91.))-.5)*.006; float sable=smoothstep(.52,.80,n.r*.7+n2.g*.4);
+      #ifdef USE
+      if(N.y>.5&&(hash1(c*2.3+r*7.9)<.24||n.r<.30)) discard; s.alb=mix(s.alb*3.2+.03,vec3(.62,.46,.29),max(sable,.22)); s.rough=.72; s.N=bump(N,q,(b.xy*2.-1.)*.6+(n2.gb-.5)*.5); s.ao=mix(.35,1.,j);
+      #else
+      sable*=.55; s.alb=mix(s.alb,vec3(.62,.46,.29),sable*.8)*mix(.25,1.,j); s.rough=mix(.16,.8,sable); if(N.y>.5){ s.N=normalize(vec3(dn.x,1.,dn.y)); float fr=.05+.95*pow(1.-max(dot(normalize(cameraPosition-vP),s.N),0.),4.5); s.emi=miroir(vP,s.N,dn*vec2(.5,.9),.10+n2.r*.25)*fr*(1.-sable)*j*.9; }
+      #endif` })
+    const g = new THREE.BoxGeometry(W, .5, D).translate(0, -.25, 0), o = new THREE.Mesh(g, m); o.position.set(X, y, Z); o.renderOrder = 21; this.add(o); if (!now) this.w.view.refleter(o, 70)
+    this.cur!.floors.push({ a: [X, y, Z - D / 2 + W / 2 - 1], b: [X, y, Z + D / 2 - W / 2 + 1], r: W / 2 })
+  }
   water(x: number, z: number, w: number, d: number) {
-    const m = surface({ transparent: true, uniforms: { rip: { value: T.ripple } }, fragHead: 'uniform sampler2D rip;', frag: `vec2 q=vP.xz; float D=length(vP-cameraPosition); vec2 a=texture2D(uNoise,q*.05+vec2(uTime*.012,uTime*.006)).rg+texture2D(uNoise,q*.017-vec2(uTime*.004,-uTime*.007)).gr-1.; s.N=normalize(vec3(a.x*.16,1.,a.y*.16)); s.alb=vec3(.045,.062,.040); s.rough=.09; float fr=pow(1.-max(dot(normalize(cameraPosition-vP),s.N),0.),4.); s.emi=envColor(reflect(normalize(vP-cameraPosition),s.N))*(.05+.75*fr); alpha=.94;` })
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.position.set(x, this.w.site.water!, z); o.renderOrder = 55; return o
+    const m = surface({ transparent: true, uniforms: { rip: { value: T.ripple } }, fragHead: 'uniform sampler2D rip;' + MIROIR, frag: `vec2 q=vP.xz; float D=length(vP-cameraPosition); vec2 a=texture2D(uNoise,q*.05+vec2(uTime*.012,uTime*.006)).rg+texture2D(uNoise,q*.017-vec2(uTime*.004,-uTime*.007)).gr-1.; s.N=normalize(vec3(a.x*.16,1.,a.y*.16)); s.alb=vec3(.045,.062,.040); s.rough=.09; float fr=pow(1.-max(dot(normalize(cameraPosition-vP),s.N),0.),4.); s.emi=miroir(vP,s.N,s.N.xz*vec2(.10,.22),.02)*(.06+.80*fr); alpha=.94;` })
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.position.set(x, this.w.site.water!, z); o.renderOrder = 55; this.w.view.refleter(o, 400); return o
   }
 
   private saqqarah(c: { floors: Floor[]; boxes: Box[] }, era: number) {

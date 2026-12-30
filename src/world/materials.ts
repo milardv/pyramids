@@ -12,7 +12,7 @@ export function textured(set: keyof typeof T, o: Opt = {}): Surface {
     defines: { TINT: 1 }, uniforms: { map: { value: s.map }, nrm: { value: s.nrm }, ...(o.uniforms ?? {}) }, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
     vertHead: o.head, vert: (o.vert ?? '') + (o.sway ? `{ vec3 wp=(m*vec4(p,1.)).xyz; float k=max(0.,p.y-1.); float a=${o.sway.toFixed(3)}*k; p.x+=a*.05*sin(uTime*1.1+wp.x*.2+wp.z*.13)+a*.018*sin(uTime*3.7+wp.x*2.+p.y*3.); p.z+=a*.04*cos(uTime*.9+wp.z*.2); }` : ''),
     fragHead: 'uniform sampler2D map, nrm;',
-    frag: `vec2 q=vUv*${(o.scale ?? 1).toFixed(3)}; vec3 t=texture2D(map,q).rgb; vec4 b=texture2D(nrm,q); float l=dot(t,vec3(.3,.6,.1));
+    frag: `vec2 q=vUv*${(o.scale ?? 1).toFixed(3)}; vec4 t4=texture2D(map,q); vec3 t=t4.rgb; vec4 b=texture2D(nrm,q); float l=dot(t,vec3(.3,.6,.1)); s.ao=t4.a;
     s.alb=mix(vec3(l),t,${(o.sat ?? 1).toFixed(2)})*vec3(${t.map(x => x.toFixed(3)).join(',')})*vTint.rgb; s.N=bump(N,q,(b.xy*2.-1.)*${(o.bump ?? 1).toFixed(2)}); s.rough=clamp(b.z*${(o.rough ?? 1).toFixed(2)},.05,1.); s.trans=${(o.trans ?? 0).toFixed(2)};`,
   })
 }
@@ -45,7 +45,7 @@ export function byName(name: string): Surface {
     case 'turq': m = plain([.02, .36, .33], .3, 0, '', { double: true }); break
     case 'carn': m = plain([.52, .045, .012], .22, 0, 's.emi=vec3(.05,.004,.0);', { double: true }); break
     case 'eye': m = plain([.012, .011, .014], .12, 0, '', { double: true }); break
-    case 'skin': m = surface({ uniforms: { map: { value: T.skinGltf } }, fragHead: 'uniform sampler2D map;', frag: 's.alb=texture2D(map,vUv).rgb*vec3(.62,.46,.36); s.rough=.55;' }); break
+    case 'skin': m = surface({ uniforms: { map: { value: T.skinGltf } }, fragHead: 'uniform sampler2D map;', frag: 's.alb=texture2D(map,vUv).rgb*vec3(.62,.46,.36); s.rough=.55; s.sss=vec3(1.,.42,.24);' }); break
     default: m = plain([.5, .45, .4], .9, 0)
   }
   cache.set(name, m); return m

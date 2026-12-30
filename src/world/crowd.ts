@@ -19,7 +19,7 @@ const VERT = (n: number) => `
   float a=ia.w; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a)); p.xz=R*p.xz; n.xz=R*n.xz; p+=ia.xyz; vPart=part; tn=vec4(sd,cl==2?1.:0.,0.,0.);`
 const FRAG = `
   float sd=vTint.x; int pt=int(vPart+.5); vec3 sk=texture2D(map,vUv).rgb; float r=fract(sd*3.71), r2=fract(sd*11.3); vec4 nz=texture2D(uNoise,vUv*3.+sd);
-  if(pt==0){ s.alb=pow(sk,vec3(1.15))*mix(vec3(.66,.42,.28),vec3(.30,.175,.11),r); s.rough=mix(.40,.62,nz.r); s.alb=mix(s.alb,vec3(.55,.42,.29),.22*smoothstep(.45,.8,nz.g)+.25*smoothstep(.35,.0,vUv.y*0.+fract(sd))*0.); }
+  if(pt==0){ s.alb=pow(sk,vec3(1.15))*mix(vec3(.66,.42,.28),vec3(.30,.175,.11),r); s.rough=mix(.40,.62,nz.r); s.sss=vec3(.9,.36,.20); s.alb=mix(s.alb,vec3(.55,.42,.29),.22*smoothstep(.45,.8,nz.g)+.25*smoothstep(.35,.0,vUv.y*0.+fract(sd))*0.); }
   else if(pt==1){ s.alb=mix(vec3(.80,.72,.56),vec3(.58,.47,.32),r2*.8)*(.82+.3*nz.r); s.rough=.95; s.trans=.15; }
   else if(pt==2){ s.alb=vec3(.022,.017,.015); s.rough=.62; }
   else if(pt==3){ s.alb=vec3(.82,.76,.62)*(.85+.2*nz.r); s.rough=.95; }

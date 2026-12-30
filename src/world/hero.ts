@@ -15,7 +15,7 @@ const VERT = `mat4 M=mat4(0.); for(int k=0;k<4;k++){ int b=int(jn[k]+.5)*3; vec4
   vRest=p; p=(M*vec4(p,1.)).xyz; n=normalize(mat3(M)*n); p.y+=uLean*p.z*(1.-smoothstep(.05,.80,p.y)); vPart=part;`
 const FRAG = `
   int pt=int(vPart+.5); vec4 nz=texture2D(uNoise,vRest.xy*1.7+vRest.z), n2=texture2D(uNoise,vRest.zy*.6+vRest.x*.4); vec2 q=vUv; float dust=smoothstep(.75,.0,vRest.y)*(.35+.65*n2.g);
-  if(pt==0){ vec3 sk=texture2D(map,vUv).rgb; s.alb=pow(sk,vec3(1.1))*vec3(.80,.60,.47); s.rough=mix(.42,.58,nz.r); }
+  if(pt==0){ vec3 sk=texture2D(map,vUv).rgb; s.alb=pow(sk,vec3(1.1))*vec3(.74,.68,.62); s.rough=mix(.42,.58,nz.r); s.sss=vec3(1.,.42,.24); }
   else if(pt==2){ float h=texture2D(uNoise,vec2(vRest.x*9.+vRest.z*5.,vRest.y*.8)).r; s.alb=vec3(.055,.030,.018)*(.55+.9*h); s.rough=.5; }
   else if(pt==4){ s.alb=vUv.y<.20?vec3(.02,.01,.008):vUv.y<.30?vec3(.10,.07,.04):vec3(.66,.63,.59); s.rough=.12; }
   else if(pt==1||pt==5||pt==9||pt==11){ float k=pt==9?1.4:pt==5?1.9:2.3; vec3 t=texture2D(lin,q*k).rgb; vec4 b=texture2D(linN,q*k); float l=dot(t,vec3(.33)); vec3 c=pt==1?vec3(1.62,1.42,1.10):pt==5?vec3(.62,.49,.33):pt==9?vec3(1.05,.26,.10):vec3(.10,.07,.05);

@@ -47,16 +47,17 @@ export class Terrain {
       float rock=clamp(tn.z*1.25+(mid.r-.5)*.9+smoothstep(.10,.32,slope)*1.4-.08,0.,1.); rock=smoothstep(.30,.72,rock);
       // sable : rides du vent à deux échelles, effacées au loin
       vec2 w=vec2(X.x*.92+X.y*.38,-X.x*.38+X.y*.92); float near=1.-smoothstep(9.,70.,D), farR=1.-smoothstep(60.,420.,D);
-      vec4 r1=texture2D(rip,w*.145), r2=texture2D(rip,w.yx*vec2(.021,.027)+.3); vec4 sn=texture2D(sandN,X*.42); vec3 st=texture2D(sandM,X*.42).rgb; vec3 st2=texture2D(sandM,X*.031+.4).rgb;
+      vec2 dx=dFdx(X), dy=dFdy(X); bool loin=D+ign(gl_FragCoord.xy)*30.>130.; // au loin, une seule valeur moyenne suffit
+      vec4 r1=loin?vec4(.5,.5,.5,1.):textureGrad(rip,w*.145,vec2(dx.x*.92+dx.y*.38,-dx.x*.38+dx.y*.92)*.145,vec2(dy.x*.92+dy.y*.38,-dy.x*.38+dy.y*.92)*.145), r2=texture2D(rip,w.yx*vec2(.021,.027)+.3); vec4 sn=loin?vec4(.5,.5,.9,1.):textureGrad(sandN,X*.42,dx*.42,dy*.42); vec4 s4=loin?textureLod(sandM,X*.42,8.):textureGrad(sandM,X*.42,dx*.42,dy*.42); vec3 st=s4.rgb; vec3 st2=texture2D(sandM,X*.031+.4).rgb;
       float rk=smoothstep(.38,.78,big.g+mid.g*.25)*(1.-smoothstep(.08,.25,slope)*.5); vec2 rn=(r1.xy*2.-1.)*near*.55*rk+(r2.xy*2.-1.)*farR*.24; rn=vec2(rn.x*.92-rn.y*.38,rn.x*.38+rn.y*.92);
       vec2 dn=rn+(sn.xy*2.-1.)*.55*near;
       vec3 sand=mix(vec3(.72,.485,.265),vec3(.86,.64,.40),big.r)*(.62+.95*dot(st,vec3(.9))) * (.90+.25*st2.g); sand*=mix(1.,.80+.36*r1.z,near*rk); sand=mix(sand,sand*vec3(1.05,.9,.75),mid.b*.35);
       // plateau calcaire, gravats
-      vec2 Xw=slope>.22?vec2(dot(X,normalize(vec2(-nx.y,nx.x)+1e-4)),vP.y*1.6):X; vec4 gn=texture2D(gravN,X*.30); vec3 gt=texture2D(gravM,X*.30).rgb; vec3 rt=texture2D(rockM,Xw*.085).rgb; vec4 rkN=texture2D(rockN,Xw*.085); vec3 rockC=mix(gt*vec3(1.10,.95,.74),rt*vec3(.98,1.02,1.02),smoothstep(.35,.7,mid.g))*(.72+.5*big.g);
+      vec2 Xw=slope>.22?vec2(dot(X,normalize(vec2(-nx.y,nx.x)+1e-4)),vP.y*1.6):X; vec4 gn=loin?vec4(.5,.5,.9,1.):textureGrad(gravN,X*.30,dx*.30,dy*.30); vec4 g4=loin?textureLod(gravM,X*.30,8.):textureGrad(gravM,X*.30,dx*.30,dy*.30), r4=texture2D(rockM,Xw*.085); vec3 gt=g4.rgb, rt=r4.rgb; vec4 rkN=texture2D(rockN,Xw*.085); vec3 rockC=mix(gt*vec3(1.10,.95,.74),rt*vec3(.98,1.02,1.02),smoothstep(.35,.7,mid.g))*(.72+.5*big.g);
       vec2 rnn=(gn.xy*2.-1.)*.8*(1.-smoothstep(20.,120.,D))+(rkN.xy*2.-1.)*.9*(1.-smoothstep(60.,300.,D));
       vec3 alb=mix(sand,rockC,rock); vec2 dd=mix(dn,rnn,rock);
       float green=smoothstep(.15,.6,tn.w); vec2 cell=floor(X/vec2(46.,27.)); float ch=hash1(cell.x*7.+cell.y*131.); vec3 gc=mix(vec3(.11,.17,.035),vec3(.30,.27,.07),step(.62,ch)*.8)*(.7+.6*mid.r); gc=mix(gc,vec3(.17,.11,.06),step(.92,ch)); vec2 fc=fract(X/vec2(46.,27.)); gc=mix(vec3(.24,.17,.09),gc,step(.03,fc.x)*step(.045,fc.y)); alb=mix(alb,gc,green*step(abs(X.x),1340.)); dd*=1.-green*.6;
-      s.alb=alb; s.N=normalize(G0+vec3(dd.x,0.,dd.y)*.9); s.rough=mix(.86,.92,rock); s.ao=mix(1.,.86+.14*r1.z,near*rk);
+      s.alb=alb; s.N=normalize(G0+vec3(dd.x,0.,dd.y)*.9); s.rough=mix(.86,.92,rock); s.ao=mix(1.,.86+.14*r1.z,near*rk)*mix(1.,mix(s4.a,g4.a*r4.a,rock),.8*(1.-smoothstep(25.,90.,D)));
       // grains qui scintillent
       if(near>0.&&uInside<.5){ vec2 gq=floor(X*170.); float h=hash1(gq.x+gq.y*57.31); vec3 vv=normalize(cameraPosition-vP); float gl=pow(max(dot(normalize(vv+uSunDir),normalize(vec3(hash1(h*91.)-.5,.9,hash1(h*17.)-.5))),0.),220.); s.emi=uSunCol*gl*step(.955,h)*(1.-rock)*(1.-smoothstep(3.,22.,D))*.55*pyrShadow(vP); }`,
     })

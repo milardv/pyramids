@@ -118,4 +118,15 @@ Pour essayer une étape précise : `/?dev&etape=galerie` (ou `eveil`, `pierre`, 
 
 ## Crédits
 
-Textures : Poly Haven (CC0). Corps et vêtements : MakeHuman / MPFB (CC0). Voix et bruitages : ElevenLabs, offre gratuite (usage non commercial, avec mention). Polices : IM Fell DW Pica et Alegreya Sans (OFL).
+## Rendu
+
+- Matières : relief, rugosité et occlusion par texture, traces de ciseau et usure calculées selon l’époque.
+- Lumière : ciels HDRI, ombres dont le bord s’élargit avec la distance, lumière volumétrique, occlusion ambiante, diffusion sous la peau.
+- Reflets plans sur le Nil et sur le dallage de basalte à l’est de Khéops (il en reste des morceaux aujourd’hui).
+- Particules : pas, outils, feux, torche, filets de sable dans les galeries.
+- Étalonnage des couleurs par époque, flou de mouvement (réglable dans la pause).
+- Sur une machine qui peine, les effets se coupent un à un avant que l’image perde en finesse. La qualité « Légère » s’en passe.
+
+Les ciels se régénèrent avec `node tools/ciels.mjs`, les textures avec `node tools/textures.mjs`.
+
+Textures et ciels : Poly Haven (CC0). Corps et vêtements : MakeHuman / MPFB (CC0). Voix et bruitages : ElevenLabs, offre gratuite (usage non commercial, avec mention). Polices : IM Fell DW Pica et Alegreya Sans (OFL).
